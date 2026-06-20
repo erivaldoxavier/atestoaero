@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Setup necessario - AtestoAero{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-xl rounded border border-amber-200 bg-white p-6">
+  <h1 class="text-xl font-semibold">Dados iniciais pendentes</h1>
+  <p class="mt-2 text-sm text-slate-600">Rode o seed para carregar drones e as 20 bulas iniciais de soja.</p>
+  <pre class="mt-4 rounded bg-slate-900 p-4 text-sm text-white">docker compose exec app python manage.py seed_mvp</pre>
+</section>
+{% endblock %}

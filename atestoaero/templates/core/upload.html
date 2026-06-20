@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Upload - AtestoAero{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl rounded border border-slate-200 bg-white p-6">
+  <h1 class="text-xl font-semibold">Enviar log DJI Agras</h1>
+  <p class="mt-2 text-sm text-slate-500">Envie TXT/CSV exportado do log. O worker calcula hash, extrai telemetria, avalia regras, gera PDF, assina e registra auditoria em background.</p>
+  <form method="post" enctype="multipart/form-data" class="mt-6 grid gap-4 md:grid-cols-2">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="md:col-span-2">
+      <button class="rounded bg-emerald-700 px-4 py-2 font-medium text-white">Enviar para processamento</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+db.sqlite3
+media/
+staticfiles/
+__pycache__/
+*.py[cod]
+.env
+backups/
+exports/
+outputs/
+node_modules/
+.agents/
+.codex/
+.pytest_cache/
+.coverage
+*.log

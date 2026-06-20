@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Mapa da Operacao - AtestoAero{% endblock %}
+{% block content %}
+<section class="space-y-6">
+  <div class="rounded border border-slate-200 bg-white p-6">
+    <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+      <div>
+        <p class="text-sm font-medium text-emerald-700">Detalhe operacional</p>
+        <h1 class="mt-1 text-2xl font-semibold">{{ flight.farm_name }} / {{ flight.field_name }}</h1>
+        <p class="mt-2 text-sm text-slate-500">{{ flight.drone.model }} - {{ flight.pesticide_label.name }}</p>
+      </div>
+      <span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span>
+    </div>
+  </div>
+
+  <section class="grid gap-6 lg:grid-cols-[1fr_360px]">
+    <div class="rounded border border-slate-200 bg-white p-4">
+      <div id="operation-map" class="map-panel map-panel-large"></div>
+    </div>
+    <aside class="space-y-4">
+      <div hx-get="/flights/{{ flight.verification_id }}/status/" hx-trigger="load, every 4s" hx-swap="innerHTML">
+        {% include "core/_flight_processing_status.html" %}
+      </div>
+      <div class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="font-semibold">Resumo geografico</h2>
+        <dl class="mt-3 space-y-3 text-sm">
+          <div><dt class="text-slate-500">Pontos processados</dt><dd>{{ geo.point_count }}</dd></div>
+          <div><dt class="text-slate-500">Inicio</dt><dd>{{ geo.started_at|date:"d/m/Y H:i:s" }}</dd></div>
+          <div><dt class="text-slate-500">Fim</dt><dd>{{ geo.finished_at|date:"d/m/Y H:i:s" }}</dd></div>
+          <div><dt class="text-slate-500">Velocidade media</dt><dd>{% if geo.avg_speed_kmh %}{{ geo.avg_speed_kmh|floatformat:2 }} km/h{% else %}-{% endif %}</dd></div>
+          <div><dt class="text-slate-500">Ponto inicial</dt><dd class="font-mono text-xs">{{ geo.start.lat }}, {{ geo.start.lon }}</dd></div>
+          <div><dt class="text-slate-500">Ponto final</dt><dd class="font-mono text-xs">{{ geo.end.lat }}, {{ geo.end.lon }}</dd></div>
+        </dl>
+      </div>
+      <div class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="font-semibold">Bounding box</h2>
+        <p class="mt-3 font-mono text-xs">Lat {{ geo.bounds.min_latitude }} / {{ geo.bounds.max_latitude }}</p>
+        <p class="mt-1 font-mono text-xs">Lon {{ geo.bounds.min_longitude }} / {{ geo.bounds.max_longitude }}</p>
+      </div>
+      <div class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="font-semibold">Regularidade documental</h2>
+        <div class="mt-3 space-y-2">
+          {% for item in document_evidence %}
+          <div class="rounded border {% if item.status == 'valid' %}border-emerald-200 bg-emerald-50{% elif item.status == 'expiring' %}border-amber-200 bg-amber-50{% else %}border-red-200 bg-red-50{% endif %} p-3 text-sm">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-medium">{{ item.get_document_type_display }}</p>
+              <span class="text-xs font-semibold">{{ item.get_status_display }}</span>
+            </div>
+            <p class="mt-1 text-xs text-slate-600">{{ item.title }}</p>
+            <p class="mt-1 text-xs text-slate-500">Vencimento: {{ item.expires_at|date:"d/m/Y"|default:"-" }}</p>
+            {% if item.file_sha256 %}<p class="mt-1 break-all font-mono text-xs text-slate-500">{{ item.file_sha256|slice:":16" }}</p>{% endif %}
+          </div>
+          {% empty %}
+          <p class="text-sm text-slate-500">Evidencia documental ainda nao capturada para este voo.</p>
+          {% endfor %}
+        </div>
+      </div>
+      {% if flight.certificate %}
+      <div class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="font-semibold">Assinatura digital</h2>
+        <dl class="mt-3 space-y-3 text-sm">
+          <div><dt class="text-slate-500">Provedor</dt><dd>{{ flight.certificate.signature_provider }}</dd></div>
+          <div><dt class="text-slate-500">Status</dt><dd>{{ flight.certificate.signature_status }}</dd></div>
+          <div><dt class="text-slate-500">Protocolo</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_protocol|default:"pendente" }}</dd></div>
+        </dl>
+      </div>
+      {% endif %}
+      <div class="rounded border border-slate-200 bg-white p-4">
+        <a class="block text-emerald-800 underline" href="/flights/{{ flight.verification_id }}/dossier/">Abrir dossie institucional</a>
+        <a class="mt-2 block text-emerald-800 underline" href="/verify/{{ flight.verification_id }}/">Abrir portal publico</a>
+        <a class="mt-2 block text-emerald-800 underline" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Baixar pacote regulatorio JSON</a>
+      </div>
+    </aside>
+  </section>
+</section>
+{{ map_points|json_script:"map-points" }}
+<script>
+  window.addEventListener("DOMContentLoaded", () => {
+    const mapPoints = JSON.parse(document.getElementById("map-points").textContent);
+    renderFlightMap("operation-map", mapPoints);
+  });
+</script>
+{% endblock %}

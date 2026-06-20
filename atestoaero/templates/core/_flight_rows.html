@@ -1,0 +1,17 @@
+{% for flight in flights %}
+<tr>
+  <td class="px-4 py-3">{{ flight.created_at|date:"d/m/Y H:i" }}</td>
+  <td class="px-4 py-3">{{ flight.farm_name }}</td>
+  <td class="px-4 py-3">{{ flight.drone.model }}</td>
+  <td class="px-4 py-3">{{ flight.pesticide_label.name }}</td>
+  <td class="px-4 py-3">
+    <span class="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{{ flight.get_status_display }}</span>
+  </td>
+  <td class="px-4 py-3"><span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span></td>
+  <td class="px-4 py-3"><a class="text-slate-800 underline" href="/flights/{{ flight.verification_id }}/">Mapa</a></td>
+  <td class="px-4 py-3"><a class="text-slate-800 underline" href="/flights/{{ flight.verification_id }}/dossier/">Dossie</a></td>
+  <td class="px-4 py-3"><a class="text-emerald-800 underline" href="/verify/{{ flight.verification_id }}/">Verificar</a></td>
+</tr>
+{% empty %}
+<tr><td class="px-4 py-8 text-center text-slate-500" colspan="9">Nenhum voo processado ainda.</td></tr>
+{% endfor %}

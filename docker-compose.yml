@@ -1,0 +1,185 @@
+x-app-environment: &app-environment
+  SECRET_KEY: ${SECRET_KEY:-dev-atestoaero-demo-change-me}
+  DEBUG: ${DEBUG:-true}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,0.0.0.0}
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000}
+  DATABASE_URL: postgres://${POSTGRES_USER:-atestoaero}:${POSTGRES_PASSWORD:-atestoaero}@db:5432/${POSTGRES_DB:-atestoaero}
+  ATESTOAERO_PUBLIC_BASE_URL: ${ATESTOAERO_PUBLIC_BASE_URL:-http://localhost:8000}
+  USE_S3: ${USE_S3:-true}
+  AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-minioadmin}
+  AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+  AWS_STORAGE_BUCKET_NAME: ${MINIO_BUCKET:-atestoaero}
+  AWS_S3_ENDPOINT_URL: ${AWS_S3_ENDPOINT_URL:-http://minio:9000}
+  AWS_S3_CUSTOM_DOMAIN: ${AWS_S3_CUSTOM_DOMAIN:-localhost:9000/atestoaero}
+  AWS_S3_URL_PROTOCOL: ${AWS_S3_URL_PROTOCOL:-http:}
+  AWS_QUERYSTRING_AUTH: ${AWS_QUERYSTRING_AUTH:-false}
+  SIGNATURE_PROVIDER: ${SIGNATURE_PROVIDER:-stub}
+  SIGNATURE_API_URL: ${SIGNATURE_API_URL:-}
+  SIGNATURE_API_TOKEN: ${SIGNATURE_API_TOKEN:-}
+  SIGNATURE_PADES_PROFILE: ${SIGNATURE_PADES_PROFILE:-ICP-Brasil}
+  SIGNATURE_API_TIMEOUT: ${SIGNATURE_API_TIMEOUT:-45}
+  SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-false}
+  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+  CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-false}
+  CADDY_DOMAIN: ${CADDY_DOMAIN:-localhost}
+  CADDY_EMAIL: ${CADDY_EMAIL:-admin@example.com}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["proxy"]
+    environment:
+      CADDY_DOMAIN: ${CADDY_DOMAIN:-localhost}
+      CADDY_EMAIL: ${CADDY_EMAIL:-admin@example.com}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./staticfiles:/srv/staticfiles:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  app:
+    image: atestoaero-local
+    build:
+      context: .
+    environment:
+      <<: *app-environment
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             gunicorn atestoaero.config.wsgi:application --bind 0.0.0.0:8000 --workers 2"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/login/', timeout=2)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
+  worker:
+    image: atestoaero-local
+    build:
+      context: .
+    environment:
+      <<: *app-environment
+      Q_CLUSTER_WORKERS: ${Q_CLUSTER_WORKERS:-1}
+      Q_CLUSTER_TIMEOUT: ${Q_CLUSTER_TIMEOUT:-300}
+      Q_CLUSTER_RETRY: ${Q_CLUSTER_RETRY:-360}
+    command: python manage.py qcluster
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      app:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-atestoaero}
+      POSTGRES_USER: ${POSTGRES_USER:-atestoaero}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atestoaero}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atestoaero -d atestoaero"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+
+  minio-init:
+    image: minio/mc:latest
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-atestoaero}
+    depends_on:
+      minio:
+        condition: service_started
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin}; do sleep 2; done;
+      mc mb --ignore-existing local/${MINIO_BUCKET:-atestoaero};
+      mc version enable local/${MINIO_BUCKET:-atestoaero};
+      mc anonymous set download local/${MINIO_BUCKET:-atestoaero};
+      "
+
+  backup-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-atestoaero}
+      POSTGRES_USER: ${POSTGRES_USER:-atestoaero}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atestoaero}
+      BACKUP_ROOT: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-14}
+    command: sh /scripts/backup-postgres.sh
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backup-minio:
+    image: minio/mc:latest
+    entrypoint: /bin/sh
+    environment:
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: ${MINIO_BUCKET:-atestoaero}
+      BACKUP_ROOT: /backups
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_RETENTION_COUNT: ${BACKUP_RETENTION_COUNT:-14}
+    command: /scripts/backup-minio.sh
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups
+    depends_on:
+      minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  minio_data:
+  caddy_data:
+  caddy_config:

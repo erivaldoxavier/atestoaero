@@ -1,0 +1,300 @@
+# AtestoAero MVP
+
+MVP tecnico do AtestoAero, Cartorio Digital da Deriva para pulverizacao aérea com drones agrícolas.
+
+## O que ja funciona
+
+- Django 5 em Docker.
+- PostgreSQL 16 em container.
+- CRUD administrativo de drones, bulas, voos, telemetria, conformidade, certificados e auditoria.
+- Upload persistente de log TXT/CSV DJI.
+- Parser de telemetria: timestamp, latitude, longitude, altitude, velocidade, largura de faixa, vazao e pressao.
+- Motor de regras por bula: vento, temperatura, umidade e distancia de corpo d'agua.
+- Semaforo de deriva: verde, amarelo e vermelho.
+- Geracao de PDF do atestado com hashes e protocolo de assinatura demo.
+- Portal publico de verificacao por UUID.
+- Dashboard, upload e detalhe operacional protegidos por login.
+- Mapa Leaflet com trilha, inicio/fim e bounding box da operacao.
+- MinIO/S3 para logs e PDFs, com bucket versionado.
+- Adaptador de assinatura PAdES/ICP-Brasil por provedor configuravel.
+- Processamento assincrono com Django-Q2 usando PostgreSQL como broker ORM, sem Redis.
+- Polling HTMX no dashboard e no detalhe do voo para acompanhar a fila.
+- Backup automatico de PostgreSQL e MinIO com retencao local.
+- Proxy Caddy opcional para HTTPS automatico em VPS.
+- Auditoria encadeada por hash para cadeia de custodia.
+- Modulo de documentos do operador com upload, hash SHA-256, alertas de vencimento e auditoria.
+- Evidencia documental congelada por voo: CAFir, seguro, habilitacao ANAC e registro do drone entram no atestado, no portal publico e no hash dos dados.
+- Pacote regulatorio JSON por voo, com integridade do certificado, cadeia de auditoria, documentos, regras, telemetria e evidencias geograficas.
+- Dossie institucional do atestado em uma tela unica, reunindo operacao, mapa, PDF, documentos, hashes, auditoria e exportacao regulatoria.
+- Validador da cadeia imutavel de auditoria por previous_hash/event_hash.
+- Contrato configuravel para decoder externo de `.DAT` DJI Agras.
+
+## Rodar
+
+Crie o arquivo de ambiente a partir do exemplo:
+
+```bash
+cp .env.example .env
+```
+
+No Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+```bash
+docker compose up --build -d
+docker compose exec app python manage.py seed_mvp
+```
+
+Se o Docker no Windows falhar no `docker compose build` por causa do caminho da pasta com acento, use:
+
+```bash
+docker build -t atestoaero-local .
+docker compose up -d --no-build
+```
+
+Abra:
+
+```text
+http://localhost:8000
+```
+
+Login operacional demo:
+
+```text
+usuario: demo@atestoaero.com.br
+senha: Atesto@2026
+```
+
+Console MinIO:
+
+```text
+http://localhost:9001
+usuario: minioadmin
+senha: minioadmin
+```
+
+CSV de teste:
+
+```text
+sample_telemetry.csv
+```
+
+## Ambiente e seguranca
+
+O arquivo `.env` nao deve ser versionado. Antes de deploy em VPS, ajuste pelo menos:
+
+```text
+SECRET_KEY
+DEBUG=false
+ALLOWED_HOSTS
+CSRF_TRUSTED_ORIGINS
+ATESTOAERO_PUBLIC_BASE_URL
+POSTGRES_PASSWORD
+MINIO_ROOT_PASSWORD
+SIGNATURE_API_TOKEN
+SESSION_COOKIE_SECURE=true
+CSRF_COOKIE_SECURE=true
+```
+
+Se Caddy for o proxy HTTPS na frente do Django, mantenha `SECURE_SSL_REDIRECT=false` no app e deixe o redirecionamento HTTP->HTTPS no Caddy. O Django ja aceita `X-Forwarded-Proto` para reconhecer requests HTTPS encaminhadas pelo proxy.
+
+## Caddy e HTTPS
+
+O Caddy fica em profile opcional para nao interferir no desenvolvimento local:
+
+```bash
+docker compose --profile proxy up -d --no-build
+```
+
+Para VPS, configure no `.env`:
+
+```text
+DEBUG=false
+ALLOWED_HOSTS=atestoaero.com.br,www.atestoaero.com.br
+CSRF_TRUSTED_ORIGINS=https://atestoaero.com.br,https://www.atestoaero.com.br
+ATESTOAERO_PUBLIC_BASE_URL=https://atestoaero.com.br
+CADDY_DOMAIN=atestoaero.com.br
+CADDY_EMAIL=admin@atestoaero.com.br
+SESSION_COOKIE_SECURE=true
+CSRF_COOKIE_SECURE=true
+APP_PORT=127.0.0.1:8000
+POSTGRES_PORT=127.0.0.1:5432
+MINIO_API_PORT=127.0.0.1:9000
+MINIO_CONSOLE_PORT=127.0.0.1:9001
+AWS_S3_CUSTOM_DOMAIN=atestoaero.com.br/atestoaero
+AWS_S3_URL_PROTOCOL=https:
+```
+
+O Caddy serve `/static/*` a partir de `./staticfiles`, encaminha `/atestoaero/*` para o MinIO e envia o restante para o Django.
+
+## Validacao
+
+```bash
+docker compose exec app python manage.py check
+docker compose logs --tail=80 worker
+```
+
+O container `worker` roda `python manage.py qcluster`. O app aplica migrations e possui healthcheck; o worker so inicia depois que o app estiver saudavel, evitando corrida de migrations.
+
+## Diagnostico operacional
+
+Rode o healthcheck do AtestoAero para validar banco, migrations, MinIO, bucket versionado, Django-Q, backups, assinatura e configuracoes criticas:
+
+```bash
+docker compose exec app python manage.py healthcheck_atestoaero
+```
+
+Para teste ativo de escrita/leitura no MinIO e ping real no worker:
+
+```bash
+docker compose exec app python manage.py healthcheck_atestoaero --deep
+```
+
+Em ambiente local e esperado aparecerem avisos para `DEBUG=true`, `SECRET_KEY` de desenvolvimento e assinatura `stub`. Em producao, esses avisos devem ser resolvidos antes de apresentar o sistema como pronto.
+
+## Backup e restore
+
+O compose sobe dois servicos de backup:
+
+```text
+backup-postgres: gera pg_dump custom em ./backups/postgres/<timestamp>/
+backup-minio: espelha objetos atuais e manifesto de versoes em ./backups/minio/<timestamp>/
+```
+
+Por padrao, ambos executam um backup ao iniciar e repetem a cada 24 horas:
+
+```text
+BACKUP_INTERVAL_SECONDS=86400
+BACKUP_RETENTION_DAYS=14
+BACKUP_RETENTION_COUNT=14
+```
+
+No PostgreSQL a retencao usa dias. No MinIO a retencao usa quantidade de snapshots locais, porque a imagem `minio/mc` e propositalmente pequena.
+
+Rodar backup manual unico:
+
+```bash
+docker compose run --rm -e BACKUP_RUN_ONCE=true backup-postgres
+docker compose run --rm -e BACKUP_RUN_ONCE=true backup-minio
+```
+
+Validar os arquivos:
+
+```bash
+docker compose exec backup-postgres ls -R /backups/postgres
+docker compose exec backup-minio ls -R /backups/minio
+```
+
+Restaurar PostgreSQL manualmente:
+
+```bash
+docker compose run --rm -e RESTORE_DUMP=/backups/postgres/<timestamp>/atestoaero.dump backup-postgres sh /scripts/restore-postgres.sh
+```
+
+Restaurar MinIO manualmente:
+
+```bash
+docker compose run --rm -e RESTORE_SOURCE=/backups/minio/<timestamp>/atestoaero backup-minio /scripts/restore-minio.sh
+```
+
+### Teste automatizado de restore
+
+O projeto inclui um ambiente isolado de restore em `docker-compose.restore-test.yml`. Ele usa volumes separados e portas alternativas, restaura o ultimo backup PostgreSQL + MinIO e valida a integridade dos certificados restaurados.
+
+No Windows PowerShell:
+
+```powershell
+.\scripts\restore-test.ps1
+```
+
+No Linux/VPS:
+
+```bash
+sh scripts/restore-test.sh
+```
+
+Para manter o ambiente restaurado no ar apos o teste:
+
+```powershell
+.\scripts\restore-test.ps1 -KeepEnvironment
+```
+
+Servicos/portas do restore-test:
+
+```text
+restore-db:    localhost:15432
+restore-minio: localhost:19000
+console MinIO: localhost:19001
+```
+
+Em producao, a pasta `./backups` deve ser sincronizada para armazenamento externo de baixo custo, como S3 Glacier, Backblaze B2 ou outro bucket S3.
+Para preservacao juridica mais forte dos objetos, use tambem replicacao para bucket externo com versionamento e Object Lock/WORM. O backup local do MinIO espelha os objetos atuais e grava um manifesto das versoes existentes no bucket.
+
+## Assinatura digital ICP-Brasil
+
+Em desenvolvimento local, o compose usa:
+
+```text
+SIGNATURE_PROVIDER=stub
+```
+
+Esse modo preserva o fluxo tecnico, hashes, QR code e auditoria, mas nao aplica assinatura ICP-Brasil real.
+
+Para homologar com um provedor PAdES, configure:
+
+```text
+SIGNATURE_PROVIDER=bry
+SIGNATURE_API_URL=https://endpoint-do-provedor/pades
+SIGNATURE_API_TOKEN=token-fornecido-pelo-provedor
+SIGNATURE_PADES_PROFILE=ICP-Brasil
+SIGNATURE_API_AUTH_HEADER=Authorization
+SIGNATURE_API_AUTH_PREFIX=Bearer
+SIGNATURE_API_FILE_FIELD=file
+SIGNATURE_API_EXTRA_FIELDS={"campo_contratual":"valor"}
+```
+
+Tambem e possivel usar `SIGNATURE_PROVIDER=soluti` ou `SIGNATURE_PROVIDER=generic`. O adaptador envia o PDF em `multipart/form-data` com `verification_id`, `data_sha256`, `signature_format=PAdES` e espera uma resposta em PDF binario ou JSON com o PDF assinado em base64. Depois da assinatura, o hash SHA-256 registrado e sempre o do PDF assinado final.
+
+Teste tecnico de homologacao do provedor configurado:
+
+```bash
+docker compose exec app python manage.py test_icp_signature
+```
+
+Esse comando gera um PDF minimo de homologacao e chama o provedor configurado. Sem credenciais reais, ele deve falhar de forma explicita; com Bry/Soluti homologado, deve retornar protocolo e hash do PDF assinado.
+
+## Parser DJI .DAT
+
+TXT/CSV continuam sendo processados diretamente. Para `.DAT` binario do DJI Agras, configure um decoder externo homologado:
+
+```text
+DJI_DAT_DECODER_COMMAND=/usr/local/bin/dji-agras-decode --input {input} --output {output}
+DJI_DAT_DECODER_TIMEOUT=120
+```
+
+O comando deve gerar CSV/TXT com as colunas de telemetria aceitas pelo parser. Se `{output}` nao for usado, o stdout deve conter o CSV/TXT decodificado.
+
+## Trilha regulatoria
+
+Validar a cadeia imutavel de auditoria:
+
+```bash
+docker compose exec app python manage.py validate_audit_chain_atestoaero
+```
+
+Exportar pacote regulatorio JSON de um atestado:
+
+```bash
+docker compose exec app python manage.py export_regulatory_report <verification_id>
+```
+
+No dashboard, o detalhe operacional tambem possui o link `Baixar pacote regulatorio JSON`.
+
+## Observacoes de produto
+
+O provedor de assinatura esta como `stub-icp-brasil` para demonstracao. Para producao, e necessario contratar/homologar Bry, Soluti ou outro provedor ICP-Brasil e ajustar o adaptador conforme o contrato exato da API.
+
+Arquivos `.DAT` binarios DJI sao rejeitados com mensagem clara neste MVP. O caminho profissional e acoplar um decoder dedicado mantendo o contrato atual do parser.

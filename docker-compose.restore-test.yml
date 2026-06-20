@@ -1,0 +1,110 @@
+services:
+  restore-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: atestoaero
+      POSTGRES_USER: atestoaero
+      POSTGRES_PASSWORD: atestoaero
+    ports:
+      - "${RESTORE_POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - restore_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atestoaero -d atestoaero"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  restore-minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "${RESTORE_MINIO_API_PORT:-19000}:9000"
+      - "${RESTORE_MINIO_CONSOLE_PORT:-19001}:9001"
+    volumes:
+      - restore_minio_data:/data
+
+  restore-minio-init:
+    image: minio/mc:latest
+    depends_on:
+      restore-minio:
+        condition: service_started
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set restore http://restore-minio:9000 minioadmin minioadmin; do sleep 2; done;
+      mc mb --ignore-existing restore/atestoaero;
+      mc version enable restore/atestoaero;
+      mc anonymous set download restore/atestoaero;
+      "
+
+  restore-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_HOST: restore-db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: atestoaero
+      POSTGRES_USER: atestoaero
+      POSTGRES_PASSWORD: atestoaero
+      RESTORE_DUMP: ${RESTORE_DUMP:-/backups/postgres/missing/atestoaero.dump}
+    command: sh /scripts/restore-postgres.sh
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups:ro
+    depends_on:
+      restore-db:
+        condition: service_healthy
+
+  restore-minio-data:
+    image: minio/mc:latest
+    entrypoint: /bin/sh
+    environment:
+      MINIO_ENDPOINT: http://restore-minio:9000
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_BUCKET: atestoaero
+      RESTORE_SOURCE: ${RESTORE_SOURCE:-/backups/minio/missing/atestoaero}
+    command: /scripts/restore-minio.sh
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./backups:/backups:ro
+    depends_on:
+      restore-minio-init:
+        condition: service_completed_successfully
+
+  restore-verify:
+    image: atestoaero-local
+    build:
+      context: .
+    environment:
+      SECRET_KEY: restore-test-secret-key
+      DEBUG: "false"
+      ALLOWED_HOSTS: localhost,127.0.0.1
+      CSRF_TRUSTED_ORIGINS: http://localhost:18080
+      DATABASE_URL: postgres://atestoaero:atestoaero@restore-db:5432/atestoaero
+      ATESTOAERO_PUBLIC_BASE_URL: http://localhost:18080
+      USE_S3: "true"
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+      AWS_STORAGE_BUCKET_NAME: atestoaero
+      AWS_S3_ENDPOINT_URL: http://restore-minio:9000
+      AWS_S3_CUSTOM_DOMAIN: localhost:19000/atestoaero
+      AWS_S3_URL_PROTOCOL: "http:"
+      AWS_QUERYSTRING_AUTH: "false"
+      SIGNATURE_PROVIDER: stub
+      SESSION_COOKIE_SECURE: "false"
+      CSRF_COOKIE_SECURE: "false"
+    command: python manage.py validate_restore_atestoaero --limit ${RESTORE_VALIDATE_LIMIT:-25}
+    volumes:
+      - .:/app
+    depends_on:
+      restore-postgres:
+        condition: service_completed_successfully
+      restore-minio-data:
+        condition: service_completed_successfully
+
+volumes:
+  restore_postgres_data:
+  restore_minio_data:

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AtestoAero{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script defer src="/static/js/maps.js"></script>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-950">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+      <a href="/" class="flex items-center gap-3 font-semibold">
+        <span class="grid h-9 w-9 place-items-center rounded bg-emerald-700 text-sm text-white">AA</span>
+        <span>AtestoAero</span>
+      </a>
+      <nav class="flex gap-3 text-sm">
+        {% if user.is_authenticated %}
+        <a class="text-slate-700 hover:text-slate-950" href="/">Dashboard</a>
+        <a class="text-slate-700 hover:text-slate-950" href="/upload/">Upload</a>
+        <a class="text-slate-700 hover:text-slate-950" href="/documents/">Documentos</a>
+        <a class="text-slate-700 hover:text-slate-950" href="/admin/">Admin</a>
+        <form method="post" action="/logout/">
+          {% csrf_token %}
+          <button class="text-slate-700 hover:text-slate-950">Sair</button>
+        </form>
+        {% else %}
+        <a class="text-slate-700 hover:text-slate-950" href="/login/">Entrar</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+  <main class="mx-auto max-w-7xl px-4 py-6">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

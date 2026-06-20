@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - AtestoAero{% endblock %}
+{% block content %}
+<section class="grid gap-4 md:grid-cols-4">
+  <div class="rounded border border-slate-200 bg-white p-4"><p class="text-sm text-slate-500">Voos</p><p class="mt-2 text-3xl font-semibold">{{ totals.total }}</p></div>
+  <div class="rounded border border-emerald-200 bg-white p-4"><p class="text-sm text-slate-500">Verde</p><p class="mt-2 text-3xl font-semibold text-emerald-700">{{ totals.green }}</p></div>
+  <div class="rounded border border-amber-200 bg-white p-4"><p class="text-sm text-slate-500">Amarelo</p><p class="mt-2 text-3xl font-semibold text-amber-600">{{ totals.yellow }}</p></div>
+  <div class="rounded border border-red-200 bg-white p-4"><p class="text-sm text-slate-500">Vermelho</p><p class="mt-2 text-3xl font-semibold text-red-700">{{ totals.red }}</p></div>
+</section>
+
+<section class="mt-6 rounded border border-slate-200 bg-white">
+  <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+    <div>
+      <h2 class="font-semibold">Alertas documentais</h2>
+      <p class="text-sm text-slate-500">{{ document_totals.expired }} vencidos · {{ document_totals.expiring }} vencem em 30 dias · {{ document_totals.total }} cadastrados</p>
+    </div>
+    <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/documents/">Gerenciar</a>
+  </div>
+  {% if document_alerts %}
+  <div class="grid gap-3 p-4 md:grid-cols-2 lg:grid-cols-4">
+    {% for document in document_alerts %}
+    <a class="rounded border {% if document.status == 'expired' %}border-red-200 bg-red-50{% else %}border-amber-200 bg-amber-50{% endif %} p-3 text-sm" href="/documents/{{ document.pk }}/edit/">
+      <p class="font-medium">{{ document.title }}</p>
+      <p class="mt-1 text-slate-600">{{ document.get_document_type_display }}</p>
+      <p class="mt-2 font-semibold {% if document.status == 'expired' %}text-red-800{% else %}text-amber-800{% endif %}">
+        {{ document.status_label }}{% if document.expires_at %} · {{ document.expires_at|date:"d/m/Y" }}{% endif %}
+      </p>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="p-4 text-sm text-slate-500">Nenhum documento vencido ou perto do vencimento.</div>
+  {% endif %}
+</section>
+
+<section class="mt-6 rounded border border-slate-200 bg-white">
+  <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+    <h1 class="font-semibold">Atestados digitais de deriva</h1>
+    <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white" href="/upload/">Enviar log</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-100 text-left text-slate-600">
+        <tr><th class="px-4 py-3">Data</th><th class="px-4 py-3">Fazenda</th><th class="px-4 py-3">Drone</th><th class="px-4 py-3">Produto</th><th class="px-4 py-3">Fila</th><th class="px-4 py-3">Semaforo</th><th class="px-4 py-3">Operacao</th><th class="px-4 py-3">Dossie</th><th class="px-4 py-3">Atestado</th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100" hx-get="/dashboard/rows/" hx-trigger="load, every 5s" hx-swap="innerHTML">
+        {% include "core/_flight_rows.html" %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

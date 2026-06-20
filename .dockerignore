@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.git/
+node_modules/
+outputs/
+db.sqlite3
+staticfiles/
