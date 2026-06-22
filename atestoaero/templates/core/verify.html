@@ -52,7 +52,7 @@
       <div><dt class="text-slate-500">Assinatura</dt><dd>{{ flight.certificate.signature_provider }} / {{ flight.certificate.signature_status }}</dd></div>
       <div><dt class="text-slate-500">Protocolo de assinatura</dt><dd>{{ flight.certificate.signature_protocol|default:"pendente" }}</dd></div>
       <div><dt class="text-slate-500">Assinado em</dt><dd>{{ flight.certificate.signed_at|date:"d/m/Y H:i:s" }}</dd></div>
-      <div><dt class="text-slate-500">PDF</dt><dd><a class="text-emerald-800 underline" href="{{ flight.certificate.pdf.url }}">Baixar atestado</a></dd></div>
+      <div><dt class="text-slate-500">PDF</dt><dd><a class="text-emerald-800 underline" href="/verify/{{ flight.verification_id }}/certificate.pdf">Baixar atestado</a></dd></div>
       {% endif %}
     </dl>
     {% if flight.certificate.signature_error %}

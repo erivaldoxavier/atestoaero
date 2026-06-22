@@ -13,7 +13,7 @@
       <div class="no-print flex flex-wrap gap-2 lg:justify-end">
         <button class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" onclick="window.print()">Imprimir</button>
         {% if certificate %}
-        <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="{{ certificate.pdf.url }}">PDF</a>
+        <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/certificate.pdf">PDF</a>
         {% endif %}
         <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/">Portal publico</a>
         <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Pacote JSON</a>

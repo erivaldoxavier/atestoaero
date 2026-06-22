@@ -10,7 +10,7 @@ from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
 
-from atestoaero.core.models import Drone, FlightLog, OperatorDocument, PesticideLabel
+from atestoaero.core.models import Certificate, Drone, FlightLog, OperatorDocument, PesticideLabel
 from atestoaero.core.regulatory import regulatory_report_payload, validate_audit_chain
 from atestoaero.core.services import certificate_integrity, process_flight_log
 
@@ -150,14 +150,18 @@ class Command(BaseCommand):
         if not self.created_flight:
             return
 
-        for _ in range(20):
+        for _ in range(30):
             self.created_flight.refresh_from_db()
-            if self.created_flight.status in {"processed", "failed"}:
+            has_pdf = Certificate.objects.filter(flight_log=self.created_flight).exclude(pdf="").exists()
+            if self.created_flight.status == "processed" and has_pdf:
+                break
+            if self.created_flight.status == "failed":
                 break
             time.sleep(1)
 
         self.created_flight.refresh_from_db()
-        if self.created_flight.status != "processed":
+        has_pdf = Certificate.objects.filter(flight_log=self.created_flight).exclude(pdf="").exists()
+        if self.created_flight.status != "processed" or not has_pdf:
             process_flight_log(self.created_flight)
 
         self.created_flight.refresh_from_db()
@@ -182,11 +186,15 @@ class Command(BaseCommand):
             ("Status HTMX do voo", reverse("flight_processing_status", args=[verification_id])),
             ("Dossie institucional", reverse("flight_dossier", args=[verification_id])),
             ("Portal publico", reverse("verify", args=[verification_id])),
+            ("PDF publico do certificado", reverse("certificate_pdf", args=[verification_id])),
             ("Pacote regulatorio JSON", reverse("regulatory_report", args=[verification_id])),
         ]
         for label, url in pages:
             response = client.get(url)
             self._assert(label, response.status_code == 200, f"HTTP {response.status_code}")
+
+        pdf_response = client.get(reverse("certificate_pdf", args=[verification_id]))
+        self._assert("Content-Type PDF publico", "application/pdf" in pdf_response.get("Content-Type", ""), pdf_response.get("Content-Type", ""))
 
         report_response = client.get(reverse("regulatory_report", args=[verification_id]))
         self._assert("Content-Type JSON regulatorio", "application/json" in report_response.get("Content-Type", ""), report_response.get("Content-Type", ""))

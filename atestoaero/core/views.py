@@ -4,7 +4,7 @@ import json
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -181,6 +181,19 @@ def verify(request, verification_id):
             "document_evidence": flight_log.document_evidence.all(),
         },
     )
+
+
+def certificate_pdf(request, verification_id):
+    flight_log = get_object_or_404(
+        FlightLog.objects.select_related("certificate"),
+        verification_id=verification_id,
+        certificate__isnull=False,
+    )
+    pdf_file = flight_log.certificate.pdf
+    pdf_file.open("rb")
+    response = FileResponse(pdf_file.file, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="atestoaero-{flight_log.verification_id}.pdf"'
+    return response
 
 
 @login_required

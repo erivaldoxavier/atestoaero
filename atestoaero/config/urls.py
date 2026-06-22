@@ -22,6 +22,7 @@ urlpatterns = [
     path("flights/<str:verification_id>/status/", views.flight_processing_status, name="flight_processing_status"),
     path("flights/<str:verification_id>/regulatory-report.json", views.regulatory_report, name="regulatory_report"),
     path("verify/<str:verification_id>/", views.verify, name="verify"),
+    path("verify/<str:verification_id>/certificate.pdf", views.certificate_pdf, name="certificate_pdf"),
 ]
 
 if settings.DEBUG:

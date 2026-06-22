@@ -49,9 +49,8 @@ def process_flight_log(flight_log):
         rows, summary = parse_telemetry_file(flight_log.original_file)
         flight_log.original_sha256 = flight_log.calculate_file_hash()
         flight_log.extracted_summary = summary
-        flight_log.status = "processed"
         flight_log.processing_error = ""
-        flight_log.save(update_fields=["original_sha256", "extracted_summary", "status", "processing_error", "updated_at"])
+        flight_log.save(update_fields=["original_sha256", "extracted_summary", "processing_error", "updated_at"])
 
         TelemetryPoint.objects.filter(flight_log=flight_log).delete()
         TelemetryPoint.objects.bulk_create([TelemetryPoint(flight_log=flight_log, **row) for row in rows], batch_size=1000)
@@ -62,6 +61,8 @@ def process_flight_log(flight_log):
         )
         document_evidence = snapshot_operator_documents(flight_log)
         cert = generate_certificate(flight_log, check)
+        flight_log.status = "processed"
+        flight_log.save(update_fields=["status", "updated_at"])
         audit(
             "flight_log_processed",
             flight_log,
