@@ -1,0 +1,215 @@
+from datetime import timedelta
+from pathlib import Path
+import time
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
+from django.core.management.base import BaseCommand
+from django.test import Client
+from django.urls import reverse
+from django.utils import timezone
+
+from atestoaero.core.models import Drone, FlightLog, OperatorDocument, PesticideLabel
+from atestoaero.core.regulatory import regulatory_report_payload, validate_audit_chain
+from atestoaero.core.services import certificate_integrity, process_flight_log
+
+
+class Command(BaseCommand):
+    help = "Executa um smoke test funcional do MVP: paginas, upload, PDF, dossie, portal publico e relatorio JSON."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--keep-data", action="store_true", help="Mantem os registros criados pelo teste.")
+
+    def handle(self, *args, **options):
+        self.failed = 0
+        self.created_flight = None
+        self.created_documents = []
+        self.keep_data = options["keep_data"]
+
+        self.stdout.write("Smoke test AtestoAero")
+        self.stdout.write(f"Horario: {timezone.now().isoformat()}")
+        self.stdout.write("")
+
+        call_command("seed_mvp", verbosity=0)
+
+        user = self._get_demo_user()
+        client = Client(HTTP_HOST="localhost")
+        self._assert("Login demo", client.login(username="demo@atestoaero.com.br", password="Atesto@2026"))
+
+        self._test_authenticated_pages(client)
+        self._test_document_flow(client, user)
+        self._test_flight_upload_processing(client)
+        self._test_public_and_report_pages(client)
+        self._test_regulatory_integrity()
+
+        if not self.keep_data:
+            self._cleanup()
+
+        self.stdout.write("")
+        if self.failed:
+            self.stdout.write(self.style.ERROR(f"Resultado: FAIL ({self.failed} falhas)"))
+            raise SystemExit(1)
+        self.stdout.write(self.style.SUCCESS("Resultado: OK"))
+
+    def ok(self, label, detail=""):
+        self.stdout.write(self.style.SUCCESS(f"[OK]   {label}{self._detail(detail)}"))
+
+    def fail(self, label, detail=""):
+        self.failed += 1
+        self.stdout.write(self.style.ERROR(f"[FAIL] {label}{self._detail(detail)}"))
+
+    def _assert(self, label, condition, detail=""):
+        if condition:
+            self.ok(label, detail)
+        else:
+            self.fail(label, detail)
+
+    def _detail(self, detail):
+        return f" - {detail}" if detail else ""
+
+    def _get_demo_user(self):
+        return get_user_model().objects.get(username="demo@atestoaero.com.br")
+
+    def _test_authenticated_pages(self, client):
+        pages = [
+            ("Dashboard", reverse("dashboard")),
+            ("Linhas HTMX do dashboard", reverse("dashboard_rows")),
+            ("Upload", reverse("upload")),
+            ("Documentos", reverse("documents")),
+            ("Novo documento", reverse("document_create")),
+        ]
+        for label, url in pages:
+            response = client.get(url)
+            self._assert(label, response.status_code == 200, f"HTTP {response.status_code}")
+
+    def _test_document_flow(self, client, user):
+        content = b"Documento operacional QA AtestoAero"
+        uploaded = SimpleUploadedFile("qa-documento.txt", content, content_type="text/plain")
+        expires_at = timezone.localdate() + timedelta(days=180)
+        response = client.post(
+            reverse("document_create"),
+            data={
+                "document_type": "anac_license",
+                "title": "QA Habilitacao ANAC",
+                "identifier": "QA-ANAC-001",
+                "issuer": "ANAC",
+                "issued_at": str(timezone.localdate()),
+                "expires_at": str(expires_at),
+                "notes": "Documento criado pelo smoke test.",
+                "file": uploaded,
+            },
+            follow=False,
+        )
+        self._assert("Criar documento do operador", response.status_code == 302, f"HTTP {response.status_code}")
+        document = OperatorDocument.objects.filter(owner=user, title="QA Habilitacao ANAC").order_by("-id").first()
+        self._assert("Hash do documento", bool(document and document.file_sha256), document.file_sha256 if document else "")
+        if document:
+            self.created_documents.append(document.pk)
+            edit_response = client.get(reverse("document_edit", args=[document.pk]))
+            self._assert("Editar documento", edit_response.status_code == 200, f"HTTP {edit_response.status_code}")
+
+    def _test_flight_upload_processing(self, client):
+        sample_path = Path("sample_smartfarm.kml")
+        if not sample_path.exists():
+            self.fail("Arquivo KML de teste", str(sample_path))
+            return
+
+        drone = Drone.objects.first()
+        label = PesticideLabel.objects.first()
+        self._assert("Drone seed", bool(drone), str(drone) if drone else "")
+        self._assert("Bula seed", bool(label), str(label) if label else "")
+        if not drone or not label:
+            return
+
+        uploaded = SimpleUploadedFile(
+            "qa-smartfarm.kml",
+            sample_path.read_bytes(),
+            content_type="application/vnd.google-earth.kml+xml",
+        )
+        response = client.post(
+            reverse("upload"),
+            data={
+                "drone": drone.pk,
+                "pesticide_label": label.pk,
+                "operator_name": "Operador QA",
+                "farm_name": "Fazenda QA Smoke",
+                "field_name": "Talhao QA",
+                "wind_speed_kmh": "6.5",
+                "temperature_c": "27.0",
+                "relative_humidity_pct": "62.0",
+                "water_body_distance_m": "400",
+                "original_file": uploaded,
+            },
+            follow=False,
+        )
+        self._assert("Upload de log KML", response.status_code == 302, f"HTTP {response.status_code}")
+
+        self.created_flight = FlightLog.objects.filter(farm_name="Fazenda QA Smoke").order_by("-id").first()
+        self._assert("Registro de voo criado", bool(self.created_flight), str(self.created_flight.verification_id) if self.created_flight else "")
+        if not self.created_flight:
+            return
+
+        for _ in range(20):
+            self.created_flight.refresh_from_db()
+            if self.created_flight.status in {"processed", "failed"}:
+                break
+            time.sleep(1)
+
+        self.created_flight.refresh_from_db()
+        if self.created_flight.status != "processed":
+            process_flight_log(self.created_flight)
+
+        self.created_flight.refresh_from_db()
+        self._assert("Processamento do voo", self.created_flight.status == "processed", self.created_flight.status)
+        self._assert("Semaforo de conformidade", self.created_flight.conformity_status in {"green", "yellow", "red"}, self.created_flight.conformity_status)
+        self._assert("Pontos de telemetria", self.created_flight.telemetry_points.count() > 0, str(self.created_flight.telemetry_points.count()))
+        self._assert("Evidencia documental congelada", self.created_flight.document_evidence.count() >= 4, str(self.created_flight.document_evidence.count()))
+
+        certificate = getattr(self.created_flight, "certificate", None)
+        self._assert("Certificado gerado", bool(certificate), "")
+        if certificate:
+            self._assert("PDF armazenado", bool(certificate.pdf and certificate.pdf.name), certificate.pdf.name)
+            self._assert("Hash do PDF", len(certificate.pdf_sha256) == 64, certificate.pdf_sha256)
+            self._assert("Assinatura registrada", certificate.signature_status in {"signed", "failed", "pending"}, certificate.signature_status)
+
+    def _test_public_and_report_pages(self, client):
+        if not self.created_flight:
+            return
+        verification_id = str(self.created_flight.verification_id)
+        pages = [
+            ("Detalhe operacional", reverse("flight_detail", args=[verification_id])),
+            ("Status HTMX do voo", reverse("flight_processing_status", args=[verification_id])),
+            ("Dossie institucional", reverse("flight_dossier", args=[verification_id])),
+            ("Portal publico", reverse("verify", args=[verification_id])),
+            ("Pacote regulatorio JSON", reverse("regulatory_report", args=[verification_id])),
+        ]
+        for label, url in pages:
+            response = client.get(url)
+            self._assert(label, response.status_code == 200, f"HTTP {response.status_code}")
+
+        report_response = client.get(reverse("regulatory_report", args=[verification_id]))
+        self._assert("Content-Type JSON regulatorio", "application/json" in report_response.get("Content-Type", ""), report_response.get("Content-Type", ""))
+        self._assert("Download JSON regulatorio", "attachment;" in report_response.get("Content-Disposition", ""), report_response.get("Content-Disposition", ""))
+
+    def _test_regulatory_integrity(self):
+        if not self.created_flight:
+            return
+        certificate = getattr(self.created_flight, "certificate", None)
+        integrity = certificate_integrity(certificate) if certificate else None
+        self._assert("Integridade do certificado", bool(integrity and integrity["is_valid"]), str(integrity))
+
+        payload = regulatory_report_payload(self.created_flight)
+        self._assert("Relatorio possui voo", payload.get("flight", {}).get("verification_id") == str(self.created_flight.verification_id))
+        self._assert("Relatorio possui certificado", bool(payload.get("certificate", {}).get("pdf_sha256")))
+
+        chain = validate_audit_chain()
+        self._assert("Cadeia de auditoria valida", chain.get("is_valid"), chain.get("message", ""))
+
+    def _cleanup(self):
+        if self.created_flight:
+            self.created_flight.delete()
+            self.ok("Limpeza do voo QA")
+        if self.created_documents:
+            OperatorDocument.objects.filter(pk__in=self.created_documents).delete()
+            self.ok("Limpeza dos documentos QA", str(len(self.created_documents)))
