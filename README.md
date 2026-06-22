@@ -137,6 +137,15 @@ AWS_S3_URL_PROTOCOL=https:
 
 O Caddy serve `/static/*` a partir de `./staticfiles`, encaminha `/atestoaero/*` para o MinIO e envia o restante para o Django.
 
+## Demo publica
+
+Para reunioes institucionais, o caminho recomendado e publicar `demo.atestoaero.com.br` com HTTPS e QR code acessivel no celular:
+
+- Guia generico de VPS: [docs/deploy-demo.md](docs/deploy-demo.md)
+- Guia Azure para startup: [docs/deploy-azure-demo.md](docs/deploy-azure-demo.md)
+- Ambiente Azure: `.env.azure.example`
+- Checklist Microsoft for Startups: [docs/microsoft-startups-checklist.md](docs/microsoft-startups-checklist.md)
+
 ## Validacao
 
 ```bash
