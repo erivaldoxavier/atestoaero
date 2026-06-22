@@ -2,8 +2,11 @@
 {% block title %}Upload - AtestoAero{% endblock %}
 {% block content %}
 <section class="mx-auto max-w-3xl rounded border border-slate-200 bg-white p-6">
-  <h1 class="text-xl font-semibold">Enviar log DJI Agras</h1>
-  <p class="mt-2 text-sm text-slate-500">Envie TXT/CSV exportado do log. O worker calcula hash, extrai telemetria, avalia regras, gera PDF, assina e registra auditoria em background.</p>
+  <h1 class="text-xl font-semibold">Enviar dados DJI Agras</h1>
+  <p class="mt-2 text-sm text-slate-500">Envie CSV/TXT exportado da nuvem/controle DJI ou KML da trilha de aplicacao. O worker calcula hash, extrai evidencias, avalia regras, gera PDF, assina e registra auditoria em background.</p>
+  <div class="mt-4 rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950">
+    Rota recomendada para T40/T50: sincronizar no DJI SmartFarm/AGMS e importar exportacoes estruturadas. Arquivos DAT binarios continuam como caminho secundario via decoder externo homologado.
+  </div>
   <form method="post" enctype="multipart/form-data" class="mt-6 grid gap-4 md:grid-cols-2">
     {% csrf_token %}
     {{ form.as_p }}

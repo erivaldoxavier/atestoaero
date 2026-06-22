@@ -7,8 +7,9 @@ MVP tecnico do AtestoAero, Cartorio Digital da Deriva para pulverizacao aérea c
 - Django 5 em Docker.
 - PostgreSQL 16 em container.
 - CRUD administrativo de drones, bulas, voos, telemetria, conformidade, certificados e auditoria.
-- Upload persistente de log TXT/CSV DJI.
-- Parser de telemetria: timestamp, latitude, longitude, altitude, velocidade, largura de faixa, vazao e pressao.
+- Upload persistente de exportacoes DJI Agras em TXT/CSV e KML.
+- Parser de telemetria CSV/TXT: timestamp, latitude, longitude, altitude, velocidade, largura de faixa, vazao e pressao.
+- Parser KML para evidência geografica de trilhas exportadas da nuvem/controle DJI.
 - Motor de regras por bula: vento, temperatura, umidade e distancia de corpo d'agua.
 - Semaforo de deriva: verde, amarelo e vermelho.
 - Geracao de PDF do atestado com hashes e protocolo de assinatura demo.
@@ -80,6 +81,12 @@ CSV de teste:
 
 ```text
 sample_telemetry.csv
+```
+
+KML de teste:
+
+```text
+sample_smartfarm.kml
 ```
 
 ## Ambiente e seguranca
@@ -266,9 +273,26 @@ docker compose exec app python manage.py test_icp_signature
 
 Esse comando gera um PDF minimo de homologacao e chama o provedor configurado. Sem credenciais reais, ele deve falhar de forma explicita; com Bry/Soluti homologado, deve retornar protocolo e hash do PDF assinado.
 
+## Estratégia DJI Agras T40/T50
+
+Para drones Agras T40/T50, a rota recomendada do AtestoAero é priorizar dados estruturados exportados pela nuvem/controle DJI, como CSV/TXT e KML. Essa abordagem reduz dependência de engenharia reversa de arquivos binários `.DAT` e é mais defensável para piloto institucional.
+
+Fluxo recomendado:
+
+```text
+Piloto sincroniza controle/app DJI SmartFarm/AGMS
+-> exporta ou integra dados estruturados
+-> AtestoAero importa CSV/TXT/KML
+-> gera dossie, mapa, hashes, PDF e portal publico
+```
+
+CSV/TXT é o formato preferido quando houver telemetria completa por ponto, com timestamp, coordenadas, altitude, velocidade, vazao e pressao. KML é aceito como evidência geográfica de trilha/mapa; quando o KML não possui timestamps por ponto, o sistema registra aviso no resumo extraído e usa horários sintéticos apenas para ordenar a trilha.
+
+Uma integração direta via API/SDK da nuvem DJI deve ser tratada como etapa de homologação/parceria, pois depende de disponibilidade contratual, credenciais e escopo concedido pela DJI ou plataforma intermediária.
+
 ## Parser DJI .DAT
 
-TXT/CSV continuam sendo processados diretamente. Para `.DAT` binario do DJI Agras, configure um decoder externo homologado:
+`.DAT` binario fica como caminho secundario. Para usa-lo, configure um decoder externo homologado que converta o arquivo Agras para CSV/TXT:
 
 ```text
 DJI_DAT_DECODER_COMMAND=/usr/local/bin/dji-agras-decode --input {input} --output {output}
@@ -297,4 +321,4 @@ No dashboard, o detalhe operacional tambem possui o link `Baixar pacote regulato
 
 O provedor de assinatura esta como `stub-icp-brasil` para demonstracao. Para producao, e necessario contratar/homologar Bry, Soluti ou outro provedor ICP-Brasil e ajustar o adaptador conforme o contrato exato da API.
 
-Arquivos `.DAT` binarios DJI sao rejeitados com mensagem clara neste MVP. O caminho profissional e acoplar um decoder dedicado mantendo o contrato atual do parser.
+Arquivos `.DAT` binarios DJI sem decoder configurado sao rejeitados com mensagem clara. O caminho profissional preferencial e integrar exportacoes estruturadas da nuvem/controle; o decoder dedicado fica como contingencia tecnica.

@@ -47,6 +47,7 @@
       <div><dt class="text-slate-500">Temperatura</dt><dd>{{ flight.temperature_c }} C</dd></div>
       <div><dt class="text-slate-500">Umidade</dt><dd>{{ flight.relative_humidity_pct }}%</dd></div>
       <div><dt class="text-slate-500">Distancia de corpo d'agua</dt><dd>{{ flight.water_body_distance_m }} m</dd></div>
+      <div><dt class="text-slate-500">Fonte dos dados DJI</dt><dd>{{ flight.extracted_summary.source_format|default:"-" }}</dd></div>
       {% if flight.certificate %}
       <div><dt class="text-slate-500">Assinatura</dt><dd>{{ flight.certificate.signature_provider }} / {{ flight.certificate.signature_status }}</dd></div>
       <div><dt class="text-slate-500">Protocolo de assinatura</dt><dd>{{ flight.certificate.signature_protocol|default:"pendente" }}</dd></div>

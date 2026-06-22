@@ -55,6 +55,10 @@
         <div><dt class="text-slate-500">Temperatura / umidade</dt><dd>{{ flight.temperature_c }} C / {{ flight.relative_humidity_pct }}%</dd></div>
         <div><dt class="text-slate-500">Distancia de corpo d'agua</dt><dd>{{ flight.water_body_distance_m }} m</dd></div>
         <div><dt class="text-slate-500">Fonte da bula</dt><dd>{{ flight.pesticide_label.source }}</dd></div>
+        <div><dt class="text-slate-500">Fonte dos dados DJI</dt><dd>{{ flight.extracted_summary.source_format|default:"-" }}</dd></div>
+        {% if flight.extracted_summary.warning %}
+        <div><dt class="text-slate-500">Aviso de importacao</dt><dd class="text-amber-700">{{ flight.extracted_summary.warning }}</dd></div>
+        {% endif %}
       </dl>
     </div>
 

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>AtestoAero SmartFarm Demo</name>
+    <Placemark>
+      <name>Trilha de aplicacao demo - Cristalina GO</name>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>
+          -47.615210,-16.767910,912
+          -47.614980,-16.767740,913
+          -47.614720,-16.767550,913
+          -47.614480,-16.767340,914
+          -47.614210,-16.767160,914
+          -47.613980,-16.766940,915
+        </coordinates>
+      </LineString>
+    </Placemark>
+  </Document>
+</kml>

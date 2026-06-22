@@ -5,7 +5,8 @@ import json
 import shlex
 import subprocess
 import tempfile
-from datetime import date
+import xml.etree.ElementTree as ET
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
@@ -110,13 +111,20 @@ def parse_telemetry_file(file_field):
     finally:
         file_field.close()
 
-    source_format = "text"
+    if _looks_like_kml(filename, raw):
+        return _parse_kml_telemetry(raw)
+
+    source_format = "csv-text"
     if _looks_like_dji_dat(filename, raw):
         text = _decode_dji_dat(filename, raw)
         source_format = "dji-dat-decoded"
     else:
         text = raw.decode("utf-8-sig", errors="replace")
 
+    return _parse_csv_telemetry(text, source_format)
+
+
+def _parse_csv_telemetry(text, source_format):
     delimiter = _detect_delimiter(text)
     reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
     if not reader.fieldnames:
@@ -135,9 +143,123 @@ def parse_telemetry_file(file_field):
     if not rows:
         raise ValueError("Nenhum ponto valido encontrado no arquivo.")
 
+    summary = _telemetry_summary(rows, source_format)
+    return rows, summary
+
+
+def _looks_like_kml(filename, raw):
+    suffix = Path(filename).suffix.lower()
+    sample = raw[:512].lstrip().lower()
+    return suffix == ".kml" or (sample.startswith(b"<?xml") and b"<kml" in sample[:256]) or sample.startswith(b"<kml")
+
+
+def _parse_kml_telemetry(raw):
+    text = raw.decode("utf-8-sig", errors="replace")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as exc:
+        raise ValueError(f"KML invalido: {exc}") from exc
+
+    track_rows = _kml_track_rows(root)
+    if track_rows:
+        return _kml_summary(track_rows, "dji-cloud-kml", "kml_when")
+
+    coordinate_rows = _kml_coordinate_rows(root)
+    if coordinate_rows:
+        return _kml_summary(coordinate_rows, "dji-cloud-kml", "synthetic_sequence")
+
+    raise ValueError("KML sem coordenadas reconheciveis. Exporte trilha/rota com LineString ou gx:Track.")
+
+
+def _kml_track_rows(root):
+    whens = []
+    coords = []
+    for node in root.iter():
+        local_name = _xml_local_name(node.tag)
+        if local_name == "when" and node.text:
+            parsed = dateparse.parse_datetime(node.text.strip())
+            if parsed is not None:
+                if timezone.is_naive(parsed):
+                    parsed = timezone.make_aware(parsed, timezone.get_current_timezone())
+                whens.append(parsed)
+        elif local_name == "coord" and node.text:
+            coord = _parse_kml_space_coord(node.text)
+            if coord:
+                coords.append(coord)
+
+    rows = []
+    for index, coord in enumerate(coords):
+        timestamp = whens[index] if index < len(whens) else timezone.now() + timedelta(seconds=index)
+        rows.append(_kml_row(timestamp, coord))
+    return rows
+
+
+def _kml_coordinate_rows(root):
+    rows = []
+    base = timezone.now()
+    for node in root.iter():
+        if _xml_local_name(node.tag) != "coordinates" or not node.text:
+            continue
+        for coord_text in node.text.split():
+            coord = _parse_kml_comma_coord(coord_text)
+            if coord:
+                rows.append(_kml_row(base + timedelta(seconds=len(rows)), coord))
+    return rows
+
+
+def _kml_row(timestamp, coord):
+    longitude, latitude, altitude = coord
+    return {
+        "timestamp": timestamp,
+        "latitude": latitude,
+        "longitude": longitude,
+        "altitude_m": altitude,
+        "speed_kmh": None,
+        "swath_width_m": None,
+        "flow_l_min": None,
+        "pressure_bar": None,
+    }
+
+
+def _parse_kml_space_coord(value):
+    parts = value.strip().split()
+    if len(parts) < 2:
+        return None
+    longitude = _decimal(parts[0])
+    latitude = _decimal(parts[1])
+    altitude = _decimal(parts[2]) if len(parts) > 2 else None
+    if longitude is None or latitude is None:
+        return None
+    return longitude, latitude, altitude
+
+
+def _parse_kml_comma_coord(value):
+    parts = value.strip().split(",")
+    if len(parts) < 2:
+        return None
+    longitude = _decimal(parts[0])
+    latitude = _decimal(parts[1])
+    altitude = _decimal(parts[2]) if len(parts) > 2 else None
+    if longitude is None or latitude is None:
+        return None
+    return longitude, latitude, altitude
+
+
+def _kml_summary(rows, source_format, timestamp_source):
+    summary = _telemetry_summary(rows, source_format)
+    summary["timestamp_source"] = timestamp_source
+    if timestamp_source == "synthetic_sequence":
+        summary["warning"] = (
+            "KML sem timestamps por ponto. Horarios sinteticos usados apenas para ordenar a trilha; "
+            "use CSV/API para telemetria operacional completa."
+        )
+    return rows, summary
+
+
+def _telemetry_summary(rows, source_format):
     speeds = [row["speed_kmh"] for row in rows if row.get("speed_kmh") is not None]
     flows = [row["flow_l_min"] for row in rows if row.get("flow_l_min") is not None]
-    summary = {
+    return {
         "source_format": source_format,
         "point_count": len(rows),
         "started_at": rows[0]["timestamp"].isoformat(),
@@ -151,7 +273,10 @@ def parse_telemetry_file(file_field):
             "max_longitude": str(max(row["longitude"] for row in rows)),
         },
     }
-    return rows, summary
+
+
+def _xml_local_name(tag):
+    return tag.rsplit("}", 1)[-1]
 
 
 def _looks_like_dji_dat(filename, raw):
@@ -505,6 +630,8 @@ def _document_evidence_payload(evidence):
 
 
 def _flight_operation_date(flight_log):
+    if flight_log.extracted_summary.get("timestamp_source") == "synthetic_sequence":
+        return timezone.localtime(flight_log.created_at).date()
     started_at = flight_log.extracted_summary.get("started_at")
     parsed = dateparse.parse_datetime(started_at) if started_at else None
     if parsed is not None:
