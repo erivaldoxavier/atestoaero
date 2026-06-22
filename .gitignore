@@ -7,6 +7,7 @@ __pycache__/
 backups/
 exports/
 outputs/
+output/
 node_modules/
 .agents/
 .codex/
