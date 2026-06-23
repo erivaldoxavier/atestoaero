@@ -135,10 +135,21 @@ class Command(BaseCommand):
                 "operator_name": "Operador QA",
                 "farm_name": "Fazenda QA Smoke",
                 "field_name": "Talhao QA",
+                "crop": "soja",
+                "treated_area_ha": "18.75",
+                "activity_type": "pesticide",
+                "application_type": "foliar",
+                "product_class": "fungicide",
+                "applied_volume_l": "28.12",
+                "applied_dose": "1.500",
+                "dose_unit": "L/ha",
+                "flight_height_m": "4.00",
                 "wind_speed_kmh": "6.5",
+                "wind_direction_deg": "135",
                 "temperature_c": "27.0",
                 "relative_humidity_pct": "62.0",
                 "water_body_distance_m": "400",
+                "nozzle_model": "XR 110015 leque plano",
                 "original_file": uploaded,
             },
             follow=False,
@@ -210,6 +221,10 @@ class Command(BaseCommand):
         payload = regulatory_report_payload(self.created_flight)
         self._assert("Relatorio possui voo", payload.get("flight", {}).get("verification_id") == str(self.created_flight.verification_id))
         self._assert("Relatorio possui certificado", bool(payload.get("certificate", {}).get("pdf_sha256")))
+        operation_record = payload.get("operation_record_mapa_298_2021", {})
+        self._assert("Relatorio possui registro MAPA 298", bool(operation_record), "")
+        self._assert("Registro MAPA possui dose", str(operation_record.get("applied_dose")) == "1.500", str(operation_record.get("applied_dose")))
+        self._assert("Registro MAPA possui ponta", operation_record.get("nozzle_model") == "XR 110015 leque plano", operation_record.get("nozzle_model", ""))
 
         chain = validate_audit_chain()
         self._assert("Cadeia de auditoria valida", chain.get("is_valid"), chain.get("message", ""))

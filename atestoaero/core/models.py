@@ -60,6 +60,31 @@ class FlightLog(models.Model):
         ("processed", "Processado"),
         ("failed", "Falhou"),
     ]
+    ACTIVITY_TYPE_CHOICES = [
+        ("pesticide", "Aplicacao de agrotóxico"),
+        ("fertilizer", "Aplicacao de fertilizante"),
+        ("inoculant", "Aplicacao de inoculante"),
+        ("soil_corrective", "Aplicacao de corretivo"),
+        ("seeding", "Semeadura"),
+        ("other", "Outro"),
+    ]
+    APPLICATION_TYPE_CHOICES = [
+        ("foliar", "Aplicacao foliar"),
+        ("soil", "Aplicacao em solo"),
+        ("seeding", "Semeadura"),
+        ("other", "Outro"),
+    ]
+    PRODUCT_CLASS_CHOICES = [
+        ("fungicide", "Fungicida"),
+        ("herbicide", "Herbicida"),
+        ("insecticide", "Inseticida"),
+        ("fertilizer", "Fertilizante"),
+        ("adjuvant", "Adjuvante"),
+        ("inoculant", "Inoculante"),
+        ("soil_corrective", "Corretivo"),
+        ("seed", "Semente"),
+        ("other", "Outro"),
+    ]
     CONFORMITY_CHOICES = [
         ("pending", "Pendente"),
         ("green", "Verde"),
@@ -80,6 +105,17 @@ class FlightLog(models.Model):
     operator_name = models.CharField(max_length=160)
     farm_name = models.CharField(max_length=160)
     field_name = models.CharField(max_length=160, blank=True)
+    crop = models.CharField(max_length=80, blank=True)
+    treated_area_ha = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    activity_type = models.CharField(max_length=32, choices=ACTIVITY_TYPE_CHOICES, blank=True)
+    application_type = models.CharField(max_length=32, choices=APPLICATION_TYPE_CHOICES, blank=True)
+    product_class = models.CharField(max_length=32, choices=PRODUCT_CLASS_CHOICES, blank=True)
+    applied_volume_l = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    applied_dose = models.DecimalField(max_digits=10, decimal_places=3, null=True, blank=True)
+    dose_unit = models.CharField(max_length=40, default="L/ha", blank=True)
+    flight_height_m = models.DecimalField(max_digits=7, decimal_places=2, null=True, blank=True)
+    wind_direction_deg = models.PositiveSmallIntegerField(null=True, blank=True)
+    nozzle_model = models.CharField(max_length=120, blank=True)
     original_file = models.FileField(upload_to=upload_to_flight_log)
     original_sha256 = models.CharField(max_length=64, blank=True)
     wind_speed_kmh = models.DecimalField(max_digits=5, decimal_places=2)

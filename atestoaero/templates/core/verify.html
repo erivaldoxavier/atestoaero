@@ -42,8 +42,17 @@
       <div><dt class="text-slate-500">Fazenda</dt><dd>{{ flight.farm_name }} / {{ flight.field_name }}</dd></div>
       <div><dt class="text-slate-500">Operador</dt><dd>{{ flight.operator_name }}</dd></div>
       <div><dt class="text-slate-500">Drone</dt><dd>{{ flight.drone.model }} - {{ flight.drone.serial_number }}</dd></div>
+      <div><dt class="text-slate-500">Identificacao ANAC</dt><dd>{{ flight.drone.anac_registration|default:"-" }}</dd></div>
+      <div><dt class="text-slate-500">Cultura / area</dt><dd>{{ flight.crop|default:flight.pesticide_label.crop }} / {{ flight.treated_area_ha|default:"-" }} ha</dd></div>
+      <div><dt class="text-slate-500">Tipo de atividade</dt><dd>{{ flight.get_activity_type_display|default:"-" }}</dd></div>
+      <div><dt class="text-slate-500">Tipo de aplicacao</dt><dd>{{ flight.get_application_type_display|default:"-" }}</dd></div>
       <div><dt class="text-slate-500">Produto</dt><dd>{{ flight.pesticide_label.name }}</dd></div>
+      <div><dt class="text-slate-500">Classe / dose</dt><dd>{{ flight.get_product_class_display|default:"-" }} / {{ flight.applied_dose|default:"-" }} {{ flight.dose_unit }}</dd></div>
+      <div><dt class="text-slate-500">Volume aplicado</dt><dd>{{ flight.applied_volume_l|default:"-" }} L</dd></div>
+      <div><dt class="text-slate-500">Altura de voo</dt><dd>{{ flight.flight_height_m|default:"-" }} m</dd></div>
+      <div><dt class="text-slate-500">Ponta/bico</dt><dd>{{ flight.nozzle_model|default:"-" }}</dd></div>
       <div><dt class="text-slate-500">Vento</dt><dd>{{ flight.wind_speed_kmh }} km/h</dd></div>
+      <div><dt class="text-slate-500">Direcao do vento</dt><dd>{{ flight.wind_direction_deg|default:"-" }} graus</dd></div>
       <div><dt class="text-slate-500">Temperatura</dt><dd>{{ flight.temperature_c }} C</dd></div>
       <div><dt class="text-slate-500">Umidade</dt><dd>{{ flight.relative_humidity_pct }}%</dd></div>
       <div><dt class="text-slate-500">Distancia de corpo d'agua</dt><dd>{{ flight.water_body_distance_m }} m</dd></div>
@@ -80,6 +89,19 @@
     </div>
   </section>
   {% endif %}
+
+  <section class="rounded border border-slate-200 bg-white p-6">
+    <h2 class="font-semibold">Rastreabilidade MAPA 298/2021</h2>
+    <p class="mt-2 text-sm text-slate-600">Registro operacional consolidado para verificacao publica do atestado.</p>
+    <div class="mt-4 grid gap-3 md:grid-cols-2">
+      <div class="rounded border border-slate-200 p-3 text-sm"><p class="text-slate-500">Periodo</p><p>{{ geo.started_at|date:"d/m/Y H:i:s" }} ate {{ geo.finished_at|date:"d/m/Y H:i:s" }}</p></div>
+      <div class="rounded border border-slate-200 p-3 text-sm"><p class="text-slate-500">Coordenadas</p><p class="font-mono text-xs">Inicio {{ geo.start.lat }}, {{ geo.start.lon }}<br>Fim {{ geo.end.lat }}, {{ geo.end.lon }}</p></div>
+      <div class="rounded border border-slate-200 p-3 text-sm"><p class="text-slate-500">Cultura e area</p><p>{{ flight.crop|default:flight.pesticide_label.crop }} / {{ flight.treated_area_ha|default:"-" }} ha</p></div>
+      <div class="rounded border border-slate-200 p-3 text-sm"><p class="text-slate-500">Produto e dose</p><p>{{ flight.pesticide_label.name }} / {{ flight.applied_dose|default:"-" }} {{ flight.dose_unit }}</p></div>
+      <div class="rounded border border-slate-200 p-3 text-sm"><p class="text-slate-500">Meteorologia</p><p>{{ flight.temperature_c }} C · {{ flight.relative_humidity_pct }}% · {{ flight.wind_speed_kmh }} km/h · {{ flight.wind_direction_deg|default:"-" }} graus</p></div>
+      <div class="rounded border border-slate-200 p-3 text-sm"><p class="text-slate-500">ARP e ponta</p><p>{{ flight.drone.anac_registration|default:"-" }} / {{ flight.nozzle_model|default:"-" }}</p></div>
+    </div>
+  </section>
 
   <section class="rounded border border-slate-200 bg-white p-6">
     <h2 class="font-semibold">Regularidade documental da operacao</h2>

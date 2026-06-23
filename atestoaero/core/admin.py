@@ -33,9 +33,21 @@ class TelemetryPointInline(admin.TabularInline):
 
 @admin.register(FlightLog)
 class FlightLogAdmin(admin.ModelAdmin):
-    list_display = ("created_at", "farm_name", "created_by", "drone", "pesticide_label", "status", "processing_task_id", "conformity_status", "original_sha256")
+    list_display = (
+        "created_at",
+        "farm_name",
+        "created_by",
+        "drone",
+        "pesticide_label",
+        "crop",
+        "treated_area_ha",
+        "status",
+        "processing_task_id",
+        "conformity_status",
+        "original_sha256",
+    )
     readonly_fields = ("verification_id", "processing_task_id", "original_sha256", "extracted_summary", "processing_error")
-    list_filter = ("status", "conformity_status")
+    list_filter = ("status", "conformity_status", "activity_type", "application_type", "product_class")
     inlines = [TelemetryPointInline]
 
 

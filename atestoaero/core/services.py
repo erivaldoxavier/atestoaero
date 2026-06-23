@@ -69,6 +69,7 @@ def process_flight_log(flight_log):
             {
                 "points": len(rows),
                 "original_sha256": flight_log.original_sha256,
+                "operation_record": operation_record_payload(flight_log),
                 "compliance": check.status,
                 "document_evidence": _document_evidence_payload(document_evidence),
                 "pdf_sha256": cert.pdf_sha256,
@@ -512,6 +513,42 @@ def geographic_evidence(flight_log):
     }
 
 
+def operation_record_payload(flight_log):
+    return {
+        "portaria": "MAPA 298/2021",
+        "article": "Art. 10",
+        "started_at": flight_log.extracted_summary.get("started_at"),
+        "finished_at": flight_log.extracted_summary.get("finished_at"),
+        "coordinates_source": flight_log.extracted_summary.get("source_format"),
+        "crop": flight_log.crop or flight_log.pesticide_label.crop,
+        "treated_area_ha": flight_log.treated_area_ha,
+        "activity_type": flight_log.activity_type,
+        "activity_type_label": flight_log.get_activity_type_display() if flight_log.activity_type else "",
+        "application_type": flight_log.application_type,
+        "application_type_label": flight_log.get_application_type_display() if flight_log.application_type else "",
+        "commercial_product": flight_log.pesticide_label.name,
+        "product_class": flight_log.product_class,
+        "product_class_label": flight_log.get_product_class_display() if flight_log.product_class else "",
+        "active_ingredient": flight_log.pesticide_label.active_ingredient,
+        "applied_volume_l": flight_log.applied_volume_l,
+        "applied_dose": flight_log.applied_dose,
+        "dose_unit": flight_log.dose_unit,
+        "flight_height_m": flight_log.flight_height_m,
+        "weather": {
+            "temperature_c": flight_log.temperature_c,
+            "relative_humidity_pct": flight_log.relative_humidity_pct,
+            "wind_speed_kmh": flight_log.wind_speed_kmh,
+            "wind_direction_deg": flight_log.wind_direction_deg,
+        },
+        "aircraft": {
+            "model": flight_log.drone.model,
+            "serial_number": flight_log.drone.serial_number,
+            "anac_registration": flight_log.drone.anac_registration,
+        },
+        "nozzle_model": flight_log.nozzle_model,
+    }
+
+
 def _detect_delimiter(text):
     first = next((line for line in text.splitlines() if line.strip()), "")
     return max([",", ";", "\t"], key=lambda item: first.count(item))
@@ -596,8 +633,10 @@ def _data_hash(flight_log, check):
         "drone": flight_log.drone.serial_number,
         "label": flight_log.pesticide_label.name,
         "farm": flight_log.farm_name,
+        "operation_record": operation_record_payload(flight_log),
         "weather": {
             "wind": str(flight_log.wind_speed_kmh),
+            "wind_direction_deg": flight_log.wind_direction_deg,
             "temperature": str(flight_log.temperature_c),
             "humidity": str(flight_log.relative_humidity_pct),
             "water_body_distance": flight_log.water_body_distance_m,
@@ -722,7 +761,16 @@ def _pdf_bytes(flight_log, check, data_sha, verification_url):
                 ["Operador", flight_log.operator_name],
                 ["Fazenda", f"{flight_log.farm_name} / {flight_log.field_name}"],
                 ["Drone", f"{flight_log.drone.model} - {flight_log.drone.serial_number}"],
+                ["Identificacao ANAC", flight_log.drone.anac_registration or "-"],
+                ["Cultura", flight_log.crop or flight_log.pesticide_label.crop],
+                ["Area tratada", f"{flight_log.treated_area_ha} ha" if flight_log.treated_area_ha is not None else "-"],
+                ["Tipo de atividade", flight_log.get_activity_type_display() if flight_log.activity_type else "-"],
+                ["Tipo de aplicacao", flight_log.get_application_type_display() if flight_log.application_type else "-"],
                 ["Produto", flight_log.pesticide_label.name],
+                ["Classe do produto", flight_log.get_product_class_display() if flight_log.product_class else "-"],
+                ["Volume / dose", f"{flight_log.applied_volume_l or '-'} L / {flight_log.applied_dose or '-'} {flight_log.dose_unit or ''}".strip()],
+                ["Altura de voo", f"{flight_log.flight_height_m} m" if flight_log.flight_height_m is not None else "-"],
+                ["Ponta/bico", flight_log.nozzle_model or "-"],
                 ["Semaforo", check.status.upper()],
                 ["Periodo do log", f"{flight_log.extracted_summary.get('started_at', '-')} ate {flight_log.extracted_summary.get('finished_at', '-')}"],
                 ["Pontos de telemetria", str(flight_log.extracted_summary.get("point_count", "-"))],
@@ -740,6 +788,10 @@ def _pdf_bytes(flight_log, check, data_sha, verification_url):
         Paragraph("Evidencia geografica", styles["Heading2"]),
         Table(
             [
+                ["Temperatura", f"{flight_log.temperature_c} C"],
+                ["Umidade relativa", f"{flight_log.relative_humidity_pct}%"],
+                ["Vento", f"{flight_log.wind_speed_kmh} km/h"],
+                ["Direcao do vento", f"{flight_log.wind_direction_deg} graus" if flight_log.wind_direction_deg is not None else "-"],
                 ["Pontos processados", str(geo["point_count"])],
                 ["Inicio", geo["started_at"].strftime("%d/%m/%Y %H:%M:%S") if geo["started_at"] else "-"],
                 ["Fim", geo["finished_at"].strftime("%d/%m/%Y %H:%M:%S") if geo["finished_at"] else "-"],

@@ -37,6 +37,18 @@
         </dl>
       </div>
       <div class="rounded border border-slate-200 bg-white p-4">
+        <h2 class="font-semibold">Registro MAPA 298/2021</h2>
+        <dl class="mt-3 space-y-3 text-sm">
+          <div><dt class="text-slate-500">Cultura / area</dt><dd>{{ flight.crop|default:flight.pesticide_label.crop }} / {{ flight.treated_area_ha|default:"-" }} ha</dd></div>
+          <div><dt class="text-slate-500">Atividade</dt><dd>{{ flight.get_activity_type_display|default:"-" }} / {{ flight.get_application_type_display|default:"-" }}</dd></div>
+          <div><dt class="text-slate-500">Produto / classe</dt><dd>{{ flight.pesticide_label.name }} / {{ flight.get_product_class_display|default:"-" }}</dd></div>
+          <div><dt class="text-slate-500">Volume / dose</dt><dd>{{ flight.applied_volume_l|default:"-" }} L / {{ flight.applied_dose|default:"-" }} {{ flight.dose_unit }}</dd></div>
+          <div><dt class="text-slate-500">Altura de voo</dt><dd>{{ flight.flight_height_m|default:"-" }} m</dd></div>
+          <div><dt class="text-slate-500">Vento</dt><dd>{{ flight.wind_speed_kmh }} km/h · {{ flight.wind_direction_deg|default:"-" }} graus</dd></div>
+          <div><dt class="text-slate-500">Ponta/bico</dt><dd>{{ flight.nozzle_model|default:"-" }}</dd></div>
+        </dl>
+      </div>
+      <div class="rounded border border-slate-200 bg-white p-4">
         <h2 class="font-semibold">Bounding box</h2>
         <p class="mt-3 font-mono text-xs">Lat {{ geo.bounds.min_latitude }} / {{ geo.bounds.max_latitude }}</p>
         <p class="mt-1 font-mono text-xs">Lon {{ geo.bounds.min_longitude }} / {{ geo.bounds.max_longitude }}</p>

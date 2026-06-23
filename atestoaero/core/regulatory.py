@@ -4,10 +4,10 @@ import json
 from django.utils import timezone
 
 from .models import AuditEvent
-from .services import certificate_integrity, geographic_evidence
+from .services import certificate_integrity, geographic_evidence, operation_record_payload
 
 
-REGULATORY_SCHEMA_VERSION = "2026-06-20.v1"
+REGULATORY_SCHEMA_VERSION = "2026-06-23.v2-mapa-298"
 
 
 def audit_event_hash(event):
@@ -106,12 +106,14 @@ def regulatory_report_payload(flight_log):
             "original_sha256": flight_log.original_sha256,
             "weather": {
                 "wind_speed_kmh": flight_log.wind_speed_kmh,
+                "wind_direction_deg": flight_log.wind_direction_deg,
                 "temperature_c": flight_log.temperature_c,
                 "relative_humidity_pct": flight_log.relative_humidity_pct,
                 "water_body_distance_m": flight_log.water_body_distance_m,
             },
             "extracted_summary": flight_log.extracted_summary,
         },
+        "operation_record_mapa_298_2021": operation_record_payload(flight_log),
         "drone": {
             "nickname": flight_log.drone.nickname,
             "model": flight_log.drone.model,

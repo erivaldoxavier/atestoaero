@@ -12,17 +12,60 @@ class FlightLogForm(forms.ModelForm):
             "operator_name",
             "farm_name",
             "field_name",
+            "crop",
+            "treated_area_ha",
+            "activity_type",
+            "application_type",
+            "product_class",
+            "applied_volume_l",
+            "applied_dose",
+            "dose_unit",
+            "flight_height_m",
             "wind_speed_kmh",
+            "wind_direction_deg",
             "temperature_c",
             "relative_humidity_pct",
             "water_body_distance_m",
+            "nozzle_model",
             "original_file",
         ]
         widgets = {
             "operator_name": forms.TextInput(attrs={"placeholder": "Nome do operador"}),
             "farm_name": forms.TextInput(attrs={"placeholder": "Fazenda"}),
             "field_name": forms.TextInput(attrs={"placeholder": "Talhao"}),
+            "crop": forms.TextInput(attrs={"placeholder": "Ex.: soja"}),
+            "nozzle_model": forms.TextInput(attrs={"placeholder": "Ex.: XR 110015 / leque plano"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        required_fields = [
+            "crop",
+            "treated_area_ha",
+            "activity_type",
+            "application_type",
+            "product_class",
+            "applied_volume_l",
+            "applied_dose",
+            "dose_unit",
+            "flight_height_m",
+            "wind_direction_deg",
+            "nozzle_model",
+        ]
+        for field_name in required_fields:
+            self.fields[field_name].required = True
+
+        self.fields["crop"].initial = self.fields["crop"].initial or "soja"
+        self.fields["activity_type"].initial = self.fields["activity_type"].initial or "pesticide"
+        self.fields["application_type"].initial = self.fields["application_type"].initial or "foliar"
+        self.fields["product_class"].initial = self.fields["product_class"].initial or "fungicide"
+        self.fields["dose_unit"].initial = self.fields["dose_unit"].initial or "L/ha"
+
+    def clean_wind_direction_deg(self):
+        value = self.cleaned_data.get("wind_direction_deg")
+        if value is not None and value > 359:
+            raise forms.ValidationError("Informe direcao do vento entre 0 e 359 graus.")
+        return value
 
 
 class OperatorDocumentForm(forms.ModelForm):
