@@ -1,5 +1,7 @@
 from datetime import timedelta
 import json
+import re
+import uuid
 
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
@@ -31,6 +33,40 @@ def _visible_documents(user):
     if user.is_staff:
         return qs
     return qs.filter(owner=user)
+
+
+def _extract_verification_id(raw_value):
+    value = (raw_value or "").strip()
+    match = re.search(r"[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}", value)
+    if not match:
+        return None
+    candidate = match.group(0)
+    try:
+        return uuid.UUID(candidate)
+    except ValueError:
+        return None
+
+
+def public_consultation(request):
+    verification_code = ""
+    error = ""
+    if request.method == "POST":
+        verification_code = request.POST.get("verification_code", "")
+        verification_id = _extract_verification_id(verification_code)
+        if verification_id is None:
+            error = "Informe um codigo de verificacao valido."
+        elif not FlightLog.objects.filter(verification_id=verification_id).exists():
+            error = "Atestado nao encontrado para o codigo informado."
+        else:
+            return redirect("verify", verification_id=str(verification_id))
+    return render(
+        request,
+        "core/public_consultation.html",
+        {
+            "verification_code": verification_code,
+            "error": error,
+        },
+    )
 
 
 @login_required

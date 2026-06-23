@@ -78,6 +78,7 @@ class Command(BaseCommand):
             ("Upload", reverse("upload")),
             ("Documentos", reverse("documents")),
             ("Novo documento", reverse("document_create")),
+            ("Consulta publica", reverse("public_consultation")),
         ]
         for label, url in pages:
             response = client.get(url)
@@ -210,6 +211,14 @@ class Command(BaseCommand):
         report_response = client.get(reverse("regulatory_report", args=[verification_id]))
         self._assert("Content-Type JSON regulatorio", "application/json" in report_response.get("Content-Type", ""), report_response.get("Content-Type", ""))
         self._assert("Download JSON regulatorio", "attachment;" in report_response.get("Content-Disposition", ""), report_response.get("Content-Disposition", ""))
+
+        consultation_response = client.post(
+            reverse("public_consultation"),
+            data={"verification_code": f"http://localhost:8000/verify/{verification_id}/"},
+            follow=False,
+        )
+        self._assert("Consulta publica redireciona", consultation_response.status_code == 302, f"HTTP {consultation_response.status_code}")
+        self._assert("Consulta publica destino", consultation_response.headers.get("Location") == reverse("verify", args=[verification_id]), consultation_response.headers.get("Location", ""))
 
     def _test_regulatory_integrity(self):
         if not self.created_flight:

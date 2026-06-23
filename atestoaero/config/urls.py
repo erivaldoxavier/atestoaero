@@ -11,6 +11,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", auth_views.LoginView.as_view(template_name="registration/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("consulta/", views.public_consultation, name="public_consultation"),
     path("", views.dashboard, name="dashboard"),
     path("dashboard/rows/", views.dashboard_rows, name="dashboard_rows"),
     path("upload/", views.upload, name="upload"),
