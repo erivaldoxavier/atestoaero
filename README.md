@@ -171,6 +171,22 @@ docker compose exec app python manage.py healthcheck_atestoaero --deep
 
 Em ambiente local e esperado aparecerem avisos para `DEBUG=true`, `SECRET_KEY` de desenvolvimento e assinatura `stub`. Em producao, esses avisos devem ser resolvidos antes de apresentar o sistema como pronto.
 
+### Prontidão para demo institucional
+
+Antes de reunião com SINDAG, MAPA, ANAC, operadores ou parceiros, rode a checagem de demo. Ela valida um voo processado existente, portal público, PDFs, dossiê, pacote JSON, hashes, IA preditiva, ICA 100-40, cadeia de auditoria e evidência de assinatura.
+
+```bash
+docker compose exec app python manage.py demo_readiness_atestoaero
+```
+
+Para validar um atestado específico:
+
+```bash
+docker compose exec app python manage.py demo_readiness_atestoaero --verification-id <uuid-do-atestado>
+```
+
+Com Bry em homologação, o resultado esperado é `WARN` com aviso de ambiente de homologação. Para uma demo produtiva com validade jurídica, esse aviso deve desaparecer após troca para certificado ICP-Brasil definitivo e endpoint de produção.
+
 ## Backup e restore
 
 O compose sobe dois servicos de backup:
@@ -263,24 +279,61 @@ Para homologar com um provedor PAdES, configure:
 
 ```text
 SIGNATURE_PROVIDER=bry
-SIGNATURE_API_URL=https://endpoint-do-provedor/pades
-SIGNATURE_API_TOKEN=token-fornecido-pelo-provedor
-SIGNATURE_PADES_PROFILE=ICP-Brasil
+SIGNATURE_API_URL=https://hub2.bry.com.br/fw/v1/pdf/kms/lote/assinaturas
+SIGNATURE_AUTH_MODE=oauth_client_credentials
+SIGNATURE_OAUTH_TOKEN_URL=https://cloud.bry.com.br/token-service/jwt
+SIGNATURE_OAUTH_CLIENT_ID=client-id
+SIGNATURE_OAUTH_CLIENT_SECRET=client-secret
+SIGNATURE_OAUTH_AUTH_METHOD=body
+SIGNATURE_PADES_PROFILE=ADRB
 SIGNATURE_API_AUTH_HEADER=Authorization
 SIGNATURE_API_AUTH_PREFIX=Bearer
-SIGNATURE_API_FILE_FIELD=file
-SIGNATURE_API_EXTRA_FIELDS={"campo_contratual":"valor"}
+SIGNATURE_API_REQUEST_MODE=multipart_json_file
+SIGNATURE_API_JSON_ROOT_FIELD=dados_assinatura
+SIGNATURE_API_FILE_FIELD=documento[0]
+SIGNATURE_API_EXTRA_HEADERS={"kms_type":"BRYKMS"}
+SIGNATURE_API_PAYLOAD_TEMPLATE={"dados_assinatura":{"perfil":"{{profile}}","algoritmoHash":"SHA256","kms_data":"{{kms_data}}"}}
+SIGNATURE_KMS_CERTIFICATE_UUID=uuid-do-certificado-no-painel-bry
+SIGNATURE_KMS_PIN_BASE64=pin-do-compartimento-em-base64
 ```
 
-Tambem e possivel usar `SIGNATURE_PROVIDER=soluti` ou `SIGNATURE_PROVIDER=generic`. O adaptador envia o PDF em `multipart/form-data` com `verification_id`, `data_sha256`, `signature_format=PAdES` e espera uma resposta em PDF binario ou JSON com o PDF assinado em base64. Depois da assinatura, o hash SHA-256 registrado e sempre o do PDF assinado final.
+Tambem e possivel usar `SIGNATURE_PROVIDER=soluti` ou `SIGNATURE_PROVIDER=generic`. O adaptador aceita autenticacao por token fixo ou OAuth `client_credentials`, envio `multipart/form-data`, `json_base64`, `form_json`, `multipart_json` ou `multipart_json_file`, sempre com `verification_id`, `data_sha256`, `signature_format=PAdES` e perfil PAdES configuravel. A resposta pode ser PDF binario ou JSON com o PDF assinado em base64. Depois da assinatura, o hash SHA-256 registrado e sempre o do PDF assinado final.
+
+Na BRy, o PIN e a senha de autorizacao do compartimento e deve ser enviado em Base64. O UUID do certificado fica no painel em `Certificado Digital > Gerenciar` e o campo tecnico enviado em `kms_data` e `uuid_cert`. Para o endpoint PDF/KMS, use um perfil PAdES aceito pela API, como `ADRB`.
+
+Se o provedor exigir um corpo JSON especifico, configure `SIGNATURE_API_PAYLOAD_TEMPLATE` com placeholders como `{{pdf_base64}}`, `{{filename}}`, `{{verification_id}}`, `{{data_sha256}}` e `{{profile}}`. Para conferir o payload sem chamar a API nem expor o PDF completo:
+
+```bash
+docker compose exec app python manage.py preview_icp_payload
+```
+
+Para verificar se a conta BRy ja possui compartimento/chave/certificado KMS disponivel:
+
+```bash
+docker compose exec app python manage.py inspect_bry_kms
+```
+
+Depois de preencher `SIGNATURE_KMS_CERTIFICATE_UUID` e `SIGNATURE_KMS_PIN_BASE64` ou `SIGNATURE_KMS_PIN`, valide a configuracao local sem chamar a BRy:
+
+```bash
+docker compose exec app python manage.py validate_bry_kms_config
+```
+
+Use `.env.icp.example` como base e siga o checklist em `docs/homologacao-icp-brasil.md`.
+
+Teste primeiro apenas o token OAuth, sem consumir envio de assinatura:
+
+```bash
+docker compose exec app python manage.py test_icp_token
+```
 
 Teste tecnico de homologacao do provedor configurado:
 
 ```bash
-docker compose exec app python manage.py test_icp_signature
+docker compose exec app python manage.py test_icp_signature --strict
 ```
 
-Esse comando gera um PDF minimo de homologacao e chama o provedor configurado. Sem credenciais reais, ele deve falhar de forma explicita; com Bry/Soluti homologado, deve retornar protocolo e hash do PDF assinado.
+Esse comando gera um PDF minimo de homologacao e chama o provedor configurado. Sem credenciais reais, ele deve falhar de forma explicita; com Bry/Soluti homologado, deve retornar protocolo, hash do PDF assinado, salvar uma copia em `output/pdf/homologacao-icp-brasil-assinado.pdf` e detectar marcadores basicos de assinatura PDF/PAdES.
 
 ## Estratégia DJI Agras T40/T50
 
@@ -298,6 +351,8 @@ Piloto sincroniza controle/app DJI SmartFarm/AGMS
 CSV/TXT é o formato preferido quando houver telemetria completa por ponto, com timestamp, coordenadas, altitude, velocidade, vazao e pressao. KML é aceito como evidência geográfica de trilha/mapa; quando o KML não possui timestamps por ponto, o sistema registra aviso no resumo extraído e usa horários sintéticos apenas para ordenar a trilha.
 
 Uma integração direta via API/SDK da nuvem DJI deve ser tratada como etapa de homologação/parceria, pois depende de disponibilidade contratual, credenciais e escopo concedido pela DJI ou plataforma intermediária.
+
+Detalhes do contrato canonico de telemetria e da evolucao futura para DJI SmartFarm/API estao em `docs/dji-telemetry-ingestion.md`.
 
 ## Parser DJI .DAT
 
@@ -331,3 +386,20 @@ No dashboard, o detalhe operacional tambem possui o link `Baixar pacote regulato
 O provedor de assinatura esta como `stub-icp-brasil` para demonstracao. Para producao, e necessario contratar/homologar Bry, Soluti ou outro provedor ICP-Brasil e ajustar o adaptador conforme o contrato exato da API.
 
 Arquivos `.DAT` binarios DJI sem decoder configurado sao rejeitados com mensagem clara. O caminho profissional preferencial e integrar exportacoes estruturadas da nuvem/controle; o decoder dedicado fica como contingencia tecnica.
+
+## Documentacao institucional
+
+Materiais executivos para reuniao com SINDAG, MAPA, ANAC, operadores, investidores e parceiros ficam em:
+
+```text
+docs/institucional/
+```
+
+Principais arquivos:
+
+- `visao-executiva.md`
+- `proposta-sindag.md`
+- `roteiro-demonstracao.md`
+- `seguranca-auditoria-regulatoria.md`
+- `perguntas-frequentes.md`
+- `checklist-reuniao.md`

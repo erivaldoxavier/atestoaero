@@ -28,7 +28,7 @@ O AtestoAero transforma logs de voo, dados meteorologicos, regras de bula e docu
 
 - Foco em drones agricolas DJI Agras T40/T50.
 - Rota de dados estruturados por DJI SmartFarm/AGMS em KML/CSV.
-- Dossie institucional para MAPA, ANAC, SINDAG, seguradoras e cooperativas.
+- Dossie Regulatorio do Voo para MAPA, ANAC, SINDAG, seguradoras e cooperativas.
 - Arquitetura preparada para assinatura ICP-Brasil PAdES via Bry/Soluti.
 - Cadeia de custodia com hash SHA-256, auditoria e armazenamento versionado.
 
@@ -43,7 +43,7 @@ O AtestoAero transforma logs de voo, dados meteorologicos, regras de bula e docu
 ## Estagio atual
 
 ```text
-MVP funcional em Django, com upload de telemetria KML/CSV/TXT, motor de regras, dashboard, dossie institucional, PDF com QR code, portal publico de verificacao, auditoria, documentos do operador, MinIO, PostgreSQL, Docker Compose, backup automatico e adaptador de assinatura ICP-Brasil preparado para homologacao.
+MVP funcional em Django, com upload de telemetria KML/CSV/TXT, motor de regras, dashboard, Dossie Regulatorio do Voo, PDF com QR code, portal publico de verificacao, auditoria, documentos do operador, MinIO, PostgreSQL, Docker Compose, backup automatico e adaptador de assinatura ICP-Brasil preparado para homologacao.
 ```
 
 ## Uso previsto dos creditos Azure
@@ -73,7 +73,7 @@ Antes de enviar, reunir:
 
 - Link da demo publica.
 - PDF de proposta institucional ao SINDAG.
-- Capturas do dossie institucional.
+- Capturas do Dossie Regulatorio do Voo.
 - Exemplo de atestado com QR code.
 - Roadmap de 90 dias.
 - Lista de possiveis parceiros/pilotos.
@@ -92,3 +92,4 @@ AtestoAero cria a camada de confianca digital para pulverizacao agricola com dro
 4. Gerar um dossie real de demonstracao.
 5. Anexar proposta institucional ao SINDAG.
 6. Solicitar creditos para piloto de 90 dias.
+

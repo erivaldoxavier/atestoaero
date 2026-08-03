@@ -117,7 +117,9 @@ Para reuniao institucional, valide:
 
 - `https://demo.atestoaero.com.br/login/` abre com cadeado HTTPS.
 - QR code do atestado abre no celular fora da rede local.
-- Dossie institucional tem mapa, hashes, documentos e auditoria.
+- Dossie Regulatorio do Voo tem mapa, hashes, documentos e auditoria.
+- Dashboard, detalhe e dossie mostram o AtestoAero AI Risk.
+- Pacote regulatorio JSON contem `drift_risk_prediction`.
 - Healthcheck executado no dia da apresentacao.
 - Explicar claramente: assinatura ICP-Brasil ainda em modo `stub` ate homologacao Bry/Soluti.
 - Explicar claramente: rota recomendada DJI Agras T40/T50 e exportacao estruturada SmartFarm/AGMS; `.DAT` binario fica como contingencia tecnica.
@@ -138,3 +140,4 @@ docker compose exec app python manage.py healthcheck_atestoaero
 Os servicos `backup-postgres` e `backup-minio` rodam diariamente por padrao e gravam em `./backups`.
 
 Antes de piloto real, sincronize `./backups` para armazenamento externo, como S3, B2 ou Glacier.
+

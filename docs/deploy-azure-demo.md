@@ -173,7 +173,8 @@ Teste antes de qualquer reuniao:
 
 - Acesso HTTPS com cadeado.
 - Upload do `sample_smartfarm.kml`.
-- Dossie institucional do voo.
+- Dossie Regulatorio do Voo.
+- AtestoAero AI Risk visivel no dashboard, detalhe, dossie e pacote JSON.
 - Portal publico sem login.
 - QR code abrindo no celular fora da rede da empresa.
 - Download do PDF.
@@ -206,3 +207,4 @@ O AtestoAero roda hoje em arquitetura Docker simples, com baixo custo operaciona
 mas preparado para migrar componentes criticos para servicos gerenciados conforme
 o piloto avance para producao regulatoria.
 ```
+
