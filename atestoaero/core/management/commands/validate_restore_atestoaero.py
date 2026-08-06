@@ -45,6 +45,7 @@ class Command(BaseCommand):
         ).order_by("-created_at")[:limit]
 
         checked = 0
+        legacy_warnings = 0
         for certificate in certificates:
             checked += 1
             try:
@@ -64,6 +65,14 @@ class Command(BaseCommand):
                         f"[OK]   {certificate.flight_log.verification_id}: dados e PDF integros"
                     )
                 )
+            elif integrity["pdf_hash_ok"] and not certificate.data_payload:
+                legacy_warnings += 1
+                self.stdout.write(
+                    self.style.WARNING(
+                        "[WARN] "
+                        f"{certificate.flight_log.verification_id}: PDF integro, mas dados sao legado pre-snapshot"
+                    )
+                )
             else:
                 self.stderr.write(
                     self.style.ERROR(
@@ -80,5 +89,13 @@ class Command(BaseCommand):
         if failures:
             self.stderr.write(self.style.ERROR(f"Resultado restore-test: FAIL ({failures} falhas)"))
             raise SystemExit(1)
+
+        if legacy_warnings:
+            self.stdout.write(
+                self.style.WARNING(
+                    f"Resultado restore-test: OK com {legacy_warnings} alerta(s) de atestado legado pre-snapshot"
+                )
+            )
+            return
 
         self.stdout.write(self.style.SUCCESS(f"Resultado restore-test: OK ({checked} certificados avaliados)"))

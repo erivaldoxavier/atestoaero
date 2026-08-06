@@ -8,6 +8,7 @@ backups/
 exports/
 outputs/
 output/
+tmp/
 node_modules/
 .agents/
 .codex/

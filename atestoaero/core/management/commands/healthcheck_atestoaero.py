@@ -221,10 +221,45 @@ class Command(BaseCommand):
         if provider == "stub":
             self.warn("Assinatura digital", "stub local; homologar ICP-Brasil para producao")
             return
-        if getattr(settings, "SIGNATURE_API_URL", "") and getattr(settings, "SIGNATURE_API_TOKEN", ""):
-            self.ok("Assinatura digital", provider)
+        if not getattr(settings, "SIGNATURE_API_URL", ""):
+            self.fail("Assinatura digital", "SIGNATURE_API_URL ausente")
+            return
+        auth_mode = getattr(settings, "SIGNATURE_AUTH_MODE", "bearer_token")
+        if auth_mode == "oauth_client_credentials":
+            required = [
+                getattr(settings, "SIGNATURE_OAUTH_TOKEN_URL", ""),
+                getattr(settings, "SIGNATURE_OAUTH_CLIENT_ID", ""),
+                getattr(settings, "SIGNATURE_OAUTH_CLIENT_SECRET", ""),
+            ]
+            if all(required):
+                self.ok("Assinatura digital", f"{provider} via OAuth client_credentials")
+            else:
+                self.fail("Assinatura digital", "OAuth incompleto: token URL/client_id/client_secret")
+            self._check_kms_signature_settings(provider)
+            return
+        if getattr(settings, "SIGNATURE_API_TOKEN", ""):
+            self.ok("Assinatura digital", f"{provider} via token")
         else:
-            self.fail("Assinatura digital", "SIGNATURE_API_URL/SIGNATURE_API_TOKEN ausentes")
+            self.fail("Assinatura digital", "SIGNATURE_API_TOKEN ausente")
+
+    def _check_kms_signature_settings(self, provider):
+        if provider != "bry":
+            return
+        endpoint = getattr(settings, "SIGNATURE_API_URL", "")
+        headers = getattr(settings, "SIGNATURE_API_EXTRA_HEADERS", "")
+        if "kms_type" in headers or "/kms/" in endpoint:
+            certificate_uuid = getattr(settings, "SIGNATURE_KMS_CERTIFICATE_UUID", "")
+            has_credential = any(
+                [
+                    getattr(settings, "SIGNATURE_KMS_PIN", ""),
+                    getattr(settings, "SIGNATURE_KMS_PIN_BASE64", ""),
+                    getattr(settings, "SIGNATURE_KMS_TOKEN", ""),
+                ]
+            )
+            if certificate_uuid and has_credential:
+                self.ok("BRy KMS", "UUID do certificado e credencial KMS configurados")
+            else:
+                self.warn("BRy KMS", "faltam UUID do certificado e/ou PIN/token KMS")
 
     def _check_audit_chain(self):
         try:
