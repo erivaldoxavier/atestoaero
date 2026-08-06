@@ -4,10 +4,17 @@ import json
 from django.utils import timezone
 
 from .models import AuditEvent
-from .services import certificate_integrity, geographic_evidence, operation_record_payload
+from .services import (
+    aviation_compliance_ica_100_40,
+    certificate_integrity,
+    drift_risk_payload,
+    geographic_evidence,
+    operation_record_payload,
+    pesticide_label_payload,
+)
 
 
-REGULATORY_SCHEMA_VERSION = "2026-06-23.v2-mapa-298"
+REGULATORY_SCHEMA_VERSION = "2026-07-20.v4-mapa-298-ica-100-40-ai-risk"
 
 
 def audit_event_hash(event):
@@ -94,7 +101,7 @@ def regulatory_report_payload(flight_log):
     return {
         "schema_version": REGULATORY_SCHEMA_VERSION,
         "generated_at": timezone.now(),
-        "purpose": "Pacote regulatorio AtestoAero para auditoria de conformidade de deriva.",
+        "purpose": "Dossie regulatorio AtestoAero para auditoria de conformidade de deriva e evidencias aeronáuticas.",
         "flight": {
             "verification_id": str(flight_log.verification_id),
             "created_at": flight_log.created_at,
@@ -114,18 +121,19 @@ def regulatory_report_payload(flight_log):
             "extracted_summary": flight_log.extracted_summary,
         },
         "operation_record_mapa_298_2021": operation_record_payload(flight_log),
+        "aviation_compliance_ica_100_40": aviation_compliance_ica_100_40(
+            flight_log,
+            document_evidence=list(flight_log.document_evidence.all()),
+            geo=geo,
+        ),
+        "drift_risk_prediction": drift_risk_payload(getattr(flight_log, "drift_risk", None)),
         "drone": {
             "nickname": flight_log.drone.nickname,
             "model": flight_log.drone.model,
             "serial_number": flight_log.drone.serial_number,
             "anac_registration": flight_log.drone.anac_registration,
         },
-        "pesticide_label": {
-            "name": flight_log.pesticide_label.name,
-            "active_ingredient": flight_log.pesticide_label.active_ingredient,
-            "crop": flight_log.pesticide_label.crop,
-            "source": flight_log.pesticide_label.source,
-        },
+        "pesticide_label": pesticide_label_payload(flight_log.pesticide_label),
         "compliance": _compliance_payload(flight_log),
         "document_evidence": [_document_payload(item) for item in flight_log.document_evidence.all()],
         "geographic_evidence": geo,
@@ -172,8 +180,17 @@ def _certificate_payload(certificate, integrity):
         "data_sha256": certificate.data_sha256,
         "pdf_sha256": certificate.pdf_sha256,
         "signature_provider": certificate.signature_provider,
+        "signature_provider_label": certificate.signature_provider_label,
         "signature_protocol": certificate.signature_protocol,
         "signature_status": certificate.signature_status,
+        "signature_status_label": certificate.get_signature_status_display(),
+        "signature_environment": certificate.signature_environment,
+        "signature_environment_label": certificate.signature_environment_label,
+        "signature_evidence_label": certificate.signature_evidence_label,
+        "signature_operation_id": certificate.signature_operation_id,
+        "signature_operation_document_hash": certificate.signature_operation_document_hash,
+        "signature_operation_document_name": certificate.signature_operation_document_name,
+        "signature_response_mode": certificate.signature_response_mode,
         "signature_metadata": certificate.signature_metadata,
         "signature_error": certificate.signature_error,
         "signed_at": certificate.signed_at,

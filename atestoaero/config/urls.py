@@ -20,6 +20,7 @@ urlpatterns = [
     path("documents/<int:pk>/edit/", views.document_edit, name="document_edit"),
     path("flights/<str:verification_id>/", views.flight_detail, name="flight_detail"),
     path("flights/<str:verification_id>/dossier/", views.flight_dossier, name="flight_dossier"),
+    path("flights/<str:verification_id>/dossier.pdf", views.flight_dossier_pdf, name="flight_dossier_pdf"),
     path("flights/<str:verification_id>/status/", views.flight_processing_status, name="flight_processing_status"),
     path("flights/<str:verification_id>/regulatory-report.json", views.regulatory_report, name="regulatory_report"),
     path("verify/<str:verification_id>/", views.verify, name="verify"),

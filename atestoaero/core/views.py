@@ -8,21 +8,23 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Q
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from .forms import FlightLogForm, OperatorDocumentForm
 from .models import AuditEvent, FlightLog, PesticideLabel, Drone, OperatorDocument, audit
 from .regulatory import REGULATORY_SCHEMA_VERSION, regulatory_report_payload, validate_audit_chain
 from .services import (
+    aviation_compliance_ica_100_40,
     certificate_integrity,
-    certificate_verification_url,
     enqueue_flight_log_processing,
     geographic_evidence,
+    institutional_dossier_pdf_bytes,
 )
 
 
 def _visible_flights(user):
-    qs = FlightLog.objects.select_related("drone", "pesticide_label", "certificate")
+    qs = FlightLog.objects.select_related("drone", "pesticide_label", "certificate", "drift_risk")
     if user.is_staff:
         return qs
     return qs.filter(created_by=user)
@@ -45,6 +47,10 @@ def _extract_verification_id(raw_value):
         return uuid.UUID(candidate)
     except ValueError:
         return None
+
+
+def _verification_url_for_request(request, flight_log):
+    return request.build_absolute_uri(reverse("verify", args=[str(flight_log.verification_id)]))
 
 
 def public_consultation(request):
@@ -78,6 +84,7 @@ def dashboard(request):
         "green": visible.filter(conformity_status="green").count(),
         "yellow": visible.filter(conformity_status="yellow").count(),
         "red": visible.filter(conformity_status="red").count(),
+        "ai_high_risk": visible.filter(drift_risk__level__in=["high", "critical"]).count(),
     }
     today = timezone.localdate()
     alert_limit = today + timedelta(days=30)
@@ -131,7 +138,14 @@ def upload(request):
 @login_required
 def documents(request):
     docs = list(_visible_documents(request.user))
-    return render(request, "core/documents.html", {"documents": docs})
+    document_totals = {
+        "total": len(docs),
+        "valid": sum(1 for item in docs if item.status == "valid"),
+        "expiring": sum(1 for item in docs if item.status == "expiring"),
+        "expired": sum(1 for item in docs if item.status == "expired"),
+        "unknown": sum(1 for item in docs if item.status == "unknown"),
+    }
+    return render(request, "core/documents.html", {"documents": docs, "document_totals": document_totals})
 
 
 @login_required
@@ -193,7 +207,7 @@ def document_edit(request, pk):
 
 def verify(request, verification_id):
     flight_log = get_object_or_404(
-        FlightLog.objects.select_related("drone", "pesticide_label", "compliance_check", "certificate").prefetch_related(
+        FlightLog.objects.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
             "document_evidence"
         ),
         verification_id=verification_id,
@@ -211,7 +225,7 @@ def verify(request, verification_id):
             "points": points,
             "audit_events": audit_events,
             "integrity": integrity,
-            "verification_url": certificate_verification_url(flight_log),
+            "verification_url": _verification_url_for_request(request, flight_log),
             "geo": geo,
             "map_points": geo["map_points"],
             "document_evidence": flight_log.document_evidence.all(),
@@ -236,7 +250,7 @@ def certificate_pdf(request, verification_id):
 def flight_detail(request, verification_id):
     visible = _visible_flights(request.user)
     flight_log = get_object_or_404(
-        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate").prefetch_related(
+        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
             "document_evidence"
         ),
         verification_id=verification_id,
@@ -258,7 +272,7 @@ def flight_detail(request, verification_id):
 def flight_dossier(request, verification_id):
     visible = _visible_flights(request.user)
     flight_log = get_object_or_404(
-        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate").prefetch_related(
+        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
             "document_evidence", "telemetry_points"
         ),
         verification_id=verification_id,
@@ -270,6 +284,9 @@ def flight_dossier(request, verification_id):
     integrity = certificate_integrity(certificate) if certificate else None
     geo = geographic_evidence(flight_log)
     document_evidence = list(flight_log.document_evidence.all())
+    aviation_compliance = aviation_compliance_ica_100_40(
+        flight_log, document_evidence=document_evidence, geo=geo
+    )
     document_totals = {
         "total": len(document_evidence),
         "valid": sum(1 for item in document_evidence if item.status == "valid"),
@@ -297,18 +314,37 @@ def flight_dossier(request, verification_id):
             "flight": flight_log,
             "certificate": certificate,
             "integrity": integrity,
-            "verification_url": certificate_verification_url(flight_log),
+            "verification_url": _verification_url_for_request(request, flight_log),
             "geo": geo,
             "map_points": geo["map_points"],
             "document_evidence": document_evidence,
             "document_totals": document_totals,
             "audit_events": audit_events,
             "audit_chain": validate_audit_chain(),
+            "aviation_compliance": aviation_compliance,
             "schema_version": REGULATORY_SCHEMA_VERSION,
             "dossier_status": dossier_status,
             "dossier_label": dossier_label,
         },
     )
+
+
+@login_required
+def flight_dossier_pdf(request, verification_id):
+    visible = _visible_flights(request.user)
+    flight_log = get_object_or_404(
+        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
+            "document_evidence", "telemetry_points"
+        ),
+        verification_id=verification_id,
+    )
+    pdf_bytes = institutional_dossier_pdf_bytes(
+        flight_log,
+        verification_url=_verification_url_for_request(request, flight_log),
+    )
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="dossie-regulatorio-voo-atestoaero-{flight_log.verification_id}.pdf"'
+    return response
 
 
 @login_required
@@ -325,7 +361,7 @@ def flight_processing_status(request, verification_id):
 def regulatory_report(request, verification_id):
     visible = _visible_flights(request.user)
     flight_log = get_object_or_404(
-        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate").prefetch_related(
+        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
             "document_evidence", "telemetry_points"
         ),
         verification_id=verification_id,

@@ -36,6 +36,47 @@
       </div>
     </div>
 
+    {% if flight.drift_risk %}
+    <div class="mt-6 rounded border border-cyan-200 bg-cyan-50 p-4">
+      <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-cyan-800">IA preditiva de deriva</p>
+          <p class="mt-1 font-semibold text-slate-950">{{ flight.drift_risk.label }} · {{ flight.drift_risk.score }}/100</p>
+          <p class="mt-2 text-sm leading-6 text-slate-700">{{ flight.drift_risk.summary }}</p>
+        </div>
+        <span class="risk-badge risk-{{ flight.drift_risk.level }}">{{ flight.drift_risk.probability_pct }}%</span>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if flight.certificate %}
+    <div class="mt-6 rounded border {% if flight.certificate.signature_status == 'signed' %}border-emerald-200 bg-emerald-50{% elif flight.certificate.signature_status == 'failed' %}border-red-200 bg-red-50{% else %}border-amber-200 bg-amber-50{% endif %} p-4">
+      <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wide text-emerald-800">Assinatura digital PAdES</p>
+          <h2 class="mt-1 text-lg font-semibold text-slate-950">{{ flight.certificate.signature_evidence_label }}</h2>
+          <p class="mt-2 text-sm leading-6 text-slate-700">
+            Evidência criptográfica do PDF emitido, vinculada ao hash do documento, protocolo da operação e trilha de auditoria do AtestoAero.
+          </p>
+        </div>
+        <span class="rounded bg-white px-3 py-1 text-sm font-semibold text-slate-800">{{ flight.certificate.signature_environment_label }}</span>
+      </div>
+      <dl class="mt-4 grid gap-3 text-sm md:grid-cols-2">
+        <div><dt class="text-slate-500">Provedor</dt><dd>{{ flight.certificate.signature_provider_label }}</dd></div>
+        <div><dt class="text-slate-500">Status</dt><dd>{{ flight.certificate.get_signature_status_display }}</dd></div>
+        <div><dt class="text-slate-500">Protocolo Bry</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_id|default:"pendente" }}</dd></div>
+        <div><dt class="text-slate-500">Hash Bry do documento</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_document_hash|default:"-" }}</dd></div>
+        <div><dt class="text-slate-500">Documento assinado</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_document_name|default:"-" }}</dd></div>
+        <div><dt class="text-slate-500">Assinado em</dt><dd>{{ flight.certificate.signed_at|date:"d/m/Y H:i:s" }}</dd></div>
+      </dl>
+      {% if flight.certificate.is_signature_homologation %}
+      <p class="mt-4 rounded border border-amber-200 bg-white p-3 text-sm text-amber-900">
+        Assinatura emitida em ambiente de homologação Bry. Para uso jurídico em produção, o mesmo fluxo deve ser executado com certificado ICP-Brasil e endpoint de produção.
+      </p>
+      {% endif %}
+    </div>
+    {% endif %}
+
     <dl class="mt-6 grid gap-4 text-sm md:grid-cols-2">
       <div><dt class="text-slate-500">URL de verificacao</dt><dd class="break-all font-mono">{{ verification_url }}</dd></div>
       <div><dt class="text-slate-500">Emissao</dt><dd>{{ flight.certificate.created_at|date:"d/m/Y H:i:s"|default:"pendente" }}</dd></div>
@@ -58,8 +99,8 @@
       <div><dt class="text-slate-500">Distancia de corpo d'agua</dt><dd>{{ flight.water_body_distance_m }} m</dd></div>
       <div><dt class="text-slate-500">Fonte dos dados DJI</dt><dd>{{ flight.extracted_summary.source_format|default:"-" }}</dd></div>
       {% if flight.certificate %}
-      <div><dt class="text-slate-500">Assinatura</dt><dd>{{ flight.certificate.signature_provider }} / {{ flight.certificate.signature_status }}</dd></div>
-      <div><dt class="text-slate-500">Protocolo de assinatura</dt><dd>{{ flight.certificate.signature_protocol|default:"pendente" }}</dd></div>
+      <div><dt class="text-slate-500">Assinatura</dt><dd>{{ flight.certificate.signature_evidence_label }}</dd></div>
+      <div><dt class="text-slate-500">Protocolo de assinatura</dt><dd>{{ flight.certificate.signature_operation_id|default:"pendente" }}</dd></div>
       <div><dt class="text-slate-500">Assinado em</dt><dd>{{ flight.certificate.signed_at|date:"d/m/Y H:i:s" }}</dd></div>
       <div><dt class="text-slate-500">PDF</dt><dd><a class="text-emerald-800 underline" href="/verify/{{ flight.verification_id }}/certificate.pdf">Baixar atestado</a></dd></div>
       {% endif %}

@@ -1,63 +1,102 @@
 {% extends "base.html" %}
 {% block title %}Documentos - AtestoAero{% endblock %}
 {% block content %}
-<section class="rounded border border-slate-200 bg-white">
-  <div class="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 md:flex-row md:items-center md:justify-between">
-    <div>
-      <h1 class="font-semibold">Documentos do operador</h1>
-      <p class="text-sm text-slate-500">Controle manual de CAFir, seguro, habilitacao ANAC e registros operacionais.</p>
+<section class="space-y-6">
+  <div class="rounded border border-slate-200 bg-white p-6">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div>
+        <p class="text-sm font-semibold text-emerald-700">Regularidade documental</p>
+        <h1 class="mt-1 text-2xl font-semibold text-slate-950">Documentos do operador</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Controle de CAFir, seguro, habilitação ANAC, registro do drone e demais documentos usados como evidência congelada no atestado.</p>
+      </div>
+      <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href="/documents/new/">Novo documento</a>
     </div>
-    <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white" href="/documents/new/">Novo documento</a>
   </div>
-  <div class="overflow-x-auto">
-    <table class="min-w-full text-sm">
-      <thead class="bg-slate-100 text-left text-slate-600">
-        <tr>
-          <th class="px-4 py-3">Documento</th>
-          <th class="px-4 py-3">Tipo</th>
-          <th class="px-4 py-3">Identificador</th>
-          <th class="px-4 py-3">Emissor</th>
-          <th class="px-4 py-3">Vencimento</th>
-          <th class="px-4 py-3">Status</th>
-          <th class="px-4 py-3">Hash</th>
-          <th class="px-4 py-3">Arquivo</th>
-          <th class="px-4 py-3">Acoes</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-100">
-        {% for document in documents %}
-        <tr>
-          <td class="px-4 py-3 font-medium">{{ document.title }}</td>
-          <td class="px-4 py-3">{{ document.get_document_type_display }}</td>
-          <td class="px-4 py-3">{{ document.identifier|default:"-" }}</td>
-          <td class="px-4 py-3">{{ document.issuer|default:"-" }}</td>
-          <td class="px-4 py-3">{{ document.expires_at|date:"d/m/Y"|default:"-" }}</td>
-          <td class="px-4 py-3">
-            {% if document.status == "expired" %}
-            <span class="rounded bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{{ document.status_label }}</span>
-            {% elif document.status == "expiring" %}
-            <span class="rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">{{ document.status_label }}</span>
-            {% elif document.status == "valid" %}
-            <span class="rounded bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">{{ document.status_label }}</span>
-            {% else %}
-            <span class="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{{ document.status_label }}</span>
-            {% endif %}
-          </td>
-          <td class="px-4 py-3 font-mono text-xs text-slate-500">{{ document.file_sha256|slice:":12"|default:"-" }}</td>
-          <td class="px-4 py-3">
-            {% if document.file %}
-            <a class="text-emerald-800 underline" href="{{ document.file.url }}">Abrir</a>
-            {% else %}
-            -
-            {% endif %}
-          </td>
-          <td class="px-4 py-3"><a class="text-slate-800 underline" href="/documents/{{ document.pk }}/edit/">Editar</a></td>
-        </tr>
-        {% empty %}
-        <tr><td class="px-4 py-8 text-center text-slate-500" colspan="9">Nenhum documento cadastrado.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+
+  <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+    <div class="metric-card">
+      <p class="text-sm font-medium text-slate-500">Total</p>
+      <p class="mt-2 text-3xl font-semibold">{{ document_totals.total }}</p>
+    </div>
+    <div class="metric-card border-emerald-200">
+      <p class="text-sm font-medium text-slate-500">Válidos</p>
+      <p class="mt-2 text-3xl font-semibold text-emerald-700">{{ document_totals.valid }}</p>
+    </div>
+    <div class="metric-card border-amber-200">
+      <p class="text-sm font-medium text-slate-500">Vencem em breve</p>
+      <p class="mt-2 text-3xl font-semibold text-amber-700">{{ document_totals.expiring }}</p>
+    </div>
+    <div class="metric-card border-red-200">
+      <p class="text-sm font-medium text-slate-500">Vencidos</p>
+      <p class="mt-2 text-3xl font-semibold text-red-700">{{ document_totals.expired }}</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-sm font-medium text-slate-500">Sem vencimento</p>
+      <p class="mt-2 text-3xl font-semibold text-slate-700">{{ document_totals.unknown }}</p>
+    </div>
+  </section>
+
+  <section class="rounded border border-slate-200 bg-white">
+    <div class="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Cadeia documental</p>
+        <h2 class="mt-1 font-semibold">Arquivos e hashes registrados</h2>
+      </div>
+      <p class="text-sm text-slate-500">Hash SHA-256 calculado no upload do arquivo.</p>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-100 text-left text-slate-600">
+          <tr>
+            <th class="px-5 py-3">Documento</th>
+            <th class="px-5 py-3">Identificação</th>
+            <th class="px-5 py-3">Vencimento</th>
+            <th class="px-5 py-3">Situação</th>
+            <th class="px-5 py-3">Hash</th>
+            <th class="px-5 py-3">Ações</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for document in documents %}
+          <tr class="table-row-hover">
+            <td class="px-5 py-4">
+              <p class="font-semibold text-slate-950">{{ document.title }}</p>
+              <p class="mt-1 text-xs text-slate-500">{{ document.get_document_type_display }}</p>
+            </td>
+            <td class="px-5 py-4">
+              <p>{{ document.identifier|default:"-" }}</p>
+              <p class="mt-1 text-xs text-slate-500">{{ document.issuer|default:"Emissor não informado" }}</p>
+            </td>
+            <td class="px-5 py-4 whitespace-nowrap">{{ document.expires_at|date:"d/m/Y"|default:"-" }}</td>
+            <td class="px-5 py-4">
+              {% if document.status == "expired" %}
+              <span class="rounded bg-red-100 px-2 py-1 text-xs font-semibold text-red-800">{{ document.status_label }}</span>
+              {% elif document.status == "expiring" %}
+              <span class="rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800">{{ document.status_label }}</span>
+              {% elif document.status == "valid" %}
+              <span class="rounded bg-emerald-100 px-2 py-1 text-xs font-semibold text-emerald-800">{{ document.status_label }}</span>
+              {% else %}
+              <span class="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-700">{{ document.status_label }}</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-4">
+              <p class="break-all font-mono text-xs text-slate-500">{{ document.file_sha256|slice:":24"|default:"-" }}</p>
+            </td>
+            <td class="px-5 py-4">
+              <div class="flex flex-wrap gap-3">
+                {% if document.file %}
+                <a class="action-link" href="{{ document.file.url }}">Abrir</a>
+                {% endif %}
+                <a class="action-link" href="/documents/{{ document.pk }}/edit/">Editar</a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td class="px-5 py-10 text-center text-slate-500" colspan="6">Nenhum documento cadastrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
 </section>
 {% endblock %}

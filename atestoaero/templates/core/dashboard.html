@@ -1,47 +1,88 @@
 {% extends "base.html" %}
 {% block title %}Dashboard - AtestoAero{% endblock %}
 {% block content %}
-<section class="grid gap-4 md:grid-cols-4">
-  <div class="rounded border border-slate-200 bg-white p-4"><p class="text-sm text-slate-500">Voos</p><p class="mt-2 text-3xl font-semibold">{{ totals.total }}</p></div>
-  <div class="rounded border border-emerald-200 bg-white p-4"><p class="text-sm text-slate-500">Verde</p><p class="mt-2 text-3xl font-semibold text-emerald-700">{{ totals.green }}</p></div>
-  <div class="rounded border border-amber-200 bg-white p-4"><p class="text-sm text-slate-500">Amarelo</p><p class="mt-2 text-3xl font-semibold text-amber-600">{{ totals.yellow }}</p></div>
-  <div class="rounded border border-red-200 bg-white p-4"><p class="text-sm text-slate-500">Vermelho</p><p class="mt-2 text-3xl font-semibold text-red-700">{{ totals.red }}</p></div>
+<section class="space-y-6">
+  <div class="rounded border border-slate-200 bg-white p-6">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+      <div>
+        <p class="text-sm font-semibold text-emerald-700">Painel do operador</p>
+        <h1 class="mt-1 text-2xl font-semibold tracking-normal text-slate-950">Atestados digitais de deriva</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">Visão operacional dos voos processados, conformidade de deriva, documentos críticos e evidências prontas para auditoria.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a class="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50" href="/consulta/">Consultar atestado</a>
+        <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href="/upload/">Enviar log</a>
+      </div>
+    </div>
+  </div>
+
+  <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+    <div class="metric-card">
+      <p class="text-sm font-medium text-slate-500">Voos registrados</p>
+      <p class="mt-2 text-3xl font-semibold">{{ totals.total }}</p>
+      <p class="mt-2 text-xs text-slate-500">Últimos 50 aparecem na lista operacional.</p>
+    </div>
+    <div class="metric-card border-emerald-200">
+      <p class="text-sm font-medium text-slate-500">Conformes</p>
+      <p class="mt-2 text-3xl font-semibold text-emerald-700">{{ totals.green }}</p>
+      <p class="mt-2 text-xs text-slate-500">Semáforo verde nas regras cadastradas.</p>
+    </div>
+    <div class="metric-card border-amber-200">
+      <p class="text-sm font-medium text-slate-500">Com ressalvas</p>
+      <p class="mt-2 text-3xl font-semibold text-amber-700">{{ totals.yellow }}</p>
+      <p class="mt-2 text-xs text-slate-500">Exigem atenção técnica antes da apresentação.</p>
+    </div>
+    <div class="metric-card border-red-200">
+      <p class="text-sm font-medium text-slate-500">Críticos</p>
+      <p class="mt-2 text-3xl font-semibold text-red-700">{{ totals.red }}</p>
+      <p class="mt-2 text-xs text-slate-500">Fora de limite crítico cadastrado.</p>
+    </div>
+    <div class="metric-card border-cyan-200">
+      <p class="text-sm font-medium text-slate-500">IA preditiva</p>
+      <p class="mt-2 text-3xl font-semibold text-cyan-700">{{ totals.ai_high_risk }}</p>
+      <p class="mt-2 text-xs text-slate-500">Voos com risco alto ou crítico.</p>
+    </div>
+  </section>
 </section>
 
 <section class="mt-6 rounded border border-slate-200 bg-white">
-  <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+  <div class="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 md:flex-row md:items-center md:justify-between">
     <div>
-      <h2 class="font-semibold">Alertas documentais</h2>
-      <p class="text-sm text-slate-500">{{ document_totals.expired }} vencidos · {{ document_totals.expiring }} vencem em 30 dias · {{ document_totals.total }} cadastrados</p>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Regularidade documental</p>
+      <h2 class="mt-1 font-semibold">Alertas do operador</h2>
+      <p class="mt-1 text-sm text-slate-500">{{ document_totals.expired }} vencidos · {{ document_totals.expiring }} vencem em 30 dias · {{ document_totals.total }} cadastrados</p>
     </div>
-    <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/documents/">Gerenciar</a>
+    <a class="rounded border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50" href="/documents/">Gerenciar documentos</a>
   </div>
   {% if document_alerts %}
-  <div class="grid gap-3 p-4 md:grid-cols-2 lg:grid-cols-4">
+  <div class="grid gap-3 p-5 md:grid-cols-2 lg:grid-cols-4">
     {% for document in document_alerts %}
-    <a class="rounded border {% if document.status == 'expired' %}border-red-200 bg-red-50{% else %}border-amber-200 bg-amber-50{% endif %} p-3 text-sm" href="/documents/{{ document.pk }}/edit/">
+    <a class="rounded border {% if document.status == 'expired' %}border-red-200 bg-red-50{% else %}border-amber-200 bg-amber-50{% endif %} p-4 text-sm transition hover:shadow-sm" href="/documents/{{ document.pk }}/edit/">
       <p class="font-medium">{{ document.title }}</p>
       <p class="mt-1 text-slate-600">{{ document.get_document_type_display }}</p>
-      <p class="mt-2 font-semibold {% if document.status == 'expired' %}text-red-800{% else %}text-amber-800{% endif %}">
+      <p class="mt-3 font-semibold {% if document.status == 'expired' %}text-red-800{% else %}text-amber-800{% endif %}">
         {{ document.status_label }}{% if document.expires_at %} · {{ document.expires_at|date:"d/m/Y" }}{% endif %}
       </p>
     </a>
     {% endfor %}
   </div>
   {% else %}
-  <div class="p-4 text-sm text-slate-500">Nenhum documento vencido ou perto do vencimento.</div>
+  <div class="p-5 text-sm text-slate-500">Nenhum documento vencido ou perto do vencimento.</div>
   {% endif %}
 </section>
 
 <section class="mt-6 rounded border border-slate-200 bg-white">
-  <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-    <h1 class="font-semibold">Atestados digitais de deriva</h1>
-    <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white" href="/upload/">Enviar log</a>
+  <div class="flex flex-col gap-3 border-b border-slate-200 px-5 py-4 md:flex-row md:items-center md:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Operações</p>
+      <h2 class="mt-1 font-semibold">Fila e certificados emitidos</h2>
+    </div>
+    <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href="/upload/">Enviar novo log</a>
   </div>
   <div class="overflow-x-auto">
     <table class="min-w-full text-sm">
       <thead class="bg-slate-100 text-left text-slate-600">
-        <tr><th class="px-4 py-3">Data</th><th class="px-4 py-3">Fazenda</th><th class="px-4 py-3">Drone</th><th class="px-4 py-3">Produto</th><th class="px-4 py-3">Fila</th><th class="px-4 py-3">Semaforo</th><th class="px-4 py-3">Operacao</th><th class="px-4 py-3">Dossie</th><th class="px-4 py-3">Atestado</th></tr>
+        <tr><th class="px-5 py-3">Data</th><th class="px-5 py-3">Operação</th><th class="px-5 py-3">Drone</th><th class="px-5 py-3">Produto</th><th class="px-5 py-3">Fila</th><th class="px-5 py-3">Semáforo</th><th class="px-5 py-3">Risco IA</th><th class="px-5 py-3">Evidências</th><th class="px-5 py-3">Consulta</th></tr>
       </thead>
       <tbody class="divide-y divide-slate-100" hx-get="/dashboard/rows/" hx-trigger="load, every 5s" hx-swap="innerHTML">
         {% include "core/_flight_rows.html" %}

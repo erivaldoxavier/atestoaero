@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Dossie do Atestado - AtestoAero{% endblock %}
+{% block title %}Dossie Regulatorio do Voo - AtestoAero{% endblock %}
 {% block content %}
 <section class="mx-auto max-w-7xl space-y-6">
   <div class="rounded border border-slate-200 bg-white p-6">
     <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div>
-        <p class="text-sm font-medium text-emerald-700">Dossie institucional</p>
+        <p class="text-sm font-medium text-emerald-700">Dossie Regulatório do Voo</p>
         <h1 class="mt-1 text-2xl font-semibold">Atestado Digital de Conformidade de Deriva</h1>
         <p class="mt-2 break-all font-mono text-sm text-slate-500">{{ flight.verification_id }}</p>
-        <p class="mt-3 max-w-3xl text-sm text-slate-600">Pacote de demonstracao com evidencias operacionais, documentais, geograficas e criptograficas para avaliacao tecnica e regulatoria.</p>
+        <p class="mt-3 max-w-3xl text-sm text-slate-600">Produto central do AtestoAero: evidencias operacionais, documentais, geograficas, aeronauticas e criptograficas organizadas para auditoria e verificacao publica.</p>
       </div>
       <div class="no-print flex flex-wrap gap-2 lg:justify-end">
         <button class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" onclick="window.print()">Imprimir</button>
+        <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/flights/{{ flight.verification_id }}/dossier.pdf">Dossie regulatorio PDF</a>
         {% if certificate %}
         <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/certificate.pdf">PDF</a>
         {% endif %}
@@ -21,14 +22,23 @@
     </div>
   </div>
 
-  <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+  <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
     <div class="rounded border {% if dossier_status == 'ready' %}border-emerald-200 bg-emerald-50{% elif dossier_status == 'attention' %}border-amber-200 bg-amber-50{% else %}border-red-200 bg-red-50{% endif %} p-4">
-      <p class="text-sm text-slate-600">Estado do dossie</p>
+      <p class="text-sm text-slate-600">Estado do dossie regulatorio</p>
       <p class="mt-2 text-xl font-semibold">{{ dossier_label }}</p>
     </div>
     <div class="rounded border border-slate-200 bg-white p-4">
       <p class="text-sm text-slate-600">Conformidade de deriva</p>
       <p class="mt-2"><span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span></p>
+    </div>
+    <div class="rounded border {% if flight.drift_risk.level == 'low' %}border-emerald-200 bg-emerald-50{% elif flight.drift_risk.level == 'moderate' %}border-cyan-200 bg-cyan-50{% elif flight.drift_risk.level == 'high' %}border-amber-200 bg-amber-50{% elif flight.drift_risk.level == 'critical' %}border-red-200 bg-red-50{% else %}border-slate-200 bg-white{% endif %} p-4">
+      <p class="text-sm text-slate-600">IA preditiva</p>
+      {% if flight.drift_risk %}
+      <p class="mt-2 text-xl font-semibold">{{ flight.drift_risk.score }}/100</p>
+      <p class="mt-1 text-xs text-slate-600">{{ flight.drift_risk.label }}</p>
+      {% else %}
+      <p class="mt-2 text-xl font-semibold">Pendente</p>
+      {% endif %}
     </div>
     <div class="rounded border {% if integrity and integrity.is_valid %}border-emerald-200 bg-emerald-50{% elif integrity %}border-red-200 bg-red-50{% else %}border-amber-200 bg-amber-50{% endif %} p-4">
       <p class="text-sm text-slate-600">Integridade</p>
@@ -38,6 +48,11 @@
       <p class="text-sm text-slate-600">Cadeia de auditoria</p>
       <p class="mt-2 text-xl font-semibold">{{ audit_chain.checked }} eventos</p>
       {% if audit_chain.warnings %}<p class="mt-1 text-xs text-amber-800">{{ audit_chain.warnings|length }} aviso legado</p>{% endif %}
+    </div>
+    <div class="rounded border {% if aviation_compliance.overall_status == 'ready' %}border-emerald-200 bg-emerald-50{% elif aviation_compliance.overall_status == 'attention' %}border-amber-200 bg-amber-50{% else %}border-red-200 bg-red-50{% endif %} p-4 md:col-span-2 xl:col-span-5">
+      <p class="text-sm text-slate-600">Conformidade aeronáutica ICA 100-40</p>
+      <p class="mt-2 text-xl font-semibold">{{ aviation_compliance.label }}</p>
+      <p class="mt-1 text-xs text-slate-600">Referência DECEA vigente desde {{ aviation_compliance.reference.effective_from }}. Itens de autorização operacional podem exigir validação manual.</p>
     </div>
   </section>
 
@@ -78,9 +93,14 @@
         <div><dt class="text-slate-500">Hash do log original</dt><dd class="break-all font-mono text-xs">{{ flight.original_sha256|default:"pendente" }}</dd></div>
         <div><dt class="text-slate-500">Hash dos dados canonicos</dt><dd class="break-all font-mono text-xs">{{ certificate.data_sha256|default:"pendente" }}</dd></div>
         <div><dt class="text-slate-500">Hash do PDF</dt><dd class="break-all font-mono text-xs">{{ certificate.pdf_sha256|default:"pendente" }}</dd></div>
-        <div><dt class="text-slate-500">Assinatura</dt><dd>{{ certificate.signature_provider|default:"pendente" }} / {{ certificate.signature_status|default:"pendente" }}</dd></div>
-        <div><dt class="text-slate-500">Protocolo</dt><dd class="break-all font-mono text-xs">{{ certificate.signature_protocol|default:"pendente" }}</dd></div>
+        <div><dt class="text-slate-500">Assinatura PAdES</dt><dd>{{ certificate.signature_evidence_label|default:"pendente" }}</dd></div>
+        <div><dt class="text-slate-500">Ambiente</dt><dd>{{ certificate.signature_environment_label|default:"-" }}</dd></div>
+        <div><dt class="text-slate-500">Protocolo Bry</dt><dd class="break-all font-mono text-xs">{{ certificate.signature_operation_id|default:"pendente" }}</dd></div>
+        <div><dt class="text-slate-500">Hash Bry do documento</dt><dd class="break-all font-mono text-xs">{{ certificate.signature_operation_document_hash|default:"-" }}</dd></div>
       </dl>
+      {% if certificate.is_signature_homologation %}
+      <p class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Fluxo assinado em homologação Bry para prova técnica. A emissão produtiva deverá usar certificado ICP-Brasil definitivo e endpoint de produção.</p>
+      {% endif %}
     </div>
   </section>
 
@@ -103,6 +123,78 @@
         </tbody>
       </table>
     </div>
+  </section>
+
+  {% if flight.drift_risk %}
+  <section class="rounded border border-cyan-200 bg-white p-6">
+    <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-cyan-800">AtestoAero AI Risk</p>
+        <h2 class="mt-1 font-semibold">Predição explicável de risco de deriva</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-600">{{ flight.drift_risk.summary }}</p>
+      </div>
+      <span class="risk-badge risk-{{ flight.drift_risk.level }}">{{ flight.drift_risk.score }}/100</span>
+    </div>
+    <div class="mt-4 grid gap-4 lg:grid-cols-[1fr_320px]">
+      <div class="overflow-x-auto rounded border border-slate-200">
+        <table class="min-w-full text-sm">
+          <thead class="bg-slate-100 text-left text-slate-600"><tr><th class="px-4 py-3">Fator</th><th class="px-4 py-3">Medido</th><th class="px-4 py-3">Esperado</th><th class="px-4 py-3">Peso</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for factor in flight.drift_risk.factors %}
+            <tr><td class="px-4 py-3">{{ factor.name }}<br><span class="text-xs text-slate-500">{{ factor.explanation }}</span></td><td class="px-4 py-3">{{ factor.measured }}</td><td class="px-4 py-3">{{ factor.expected }}</td><td class="px-4 py-3">+{{ factor.points }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="rounded border border-cyan-100 bg-cyan-50 p-4 text-sm">
+        <p class="font-semibold text-slate-950">Recomendações</p>
+        <ul class="mt-3 space-y-2 text-slate-700">
+          {% for recommendation in flight.drift_risk.recommendations %}
+          <li>{{ recommendation }}</li>
+          {% endfor %}
+        </ul>
+        <p class="mt-4 text-xs text-slate-500">Modelo {{ flight.drift_risk.model_version }} · probabilidade estimada {{ flight.drift_risk.probability_pct }}%</p>
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="rounded border border-slate-200 bg-white p-6">
+    <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+      <div>
+        <h2 class="font-semibold">Conformidade aeronáutica ICA 100-40/2026</h2>
+        <p class="mt-1 text-sm text-slate-600">Quadro de evidências para acesso seguro ao Espaço Aéreo Brasileiro por aeronaves não tripuladas, conforme publicação DECEA.</p>
+      </div>
+      <a class="text-sm font-medium text-emerald-800 underline" href="{{ aviation_compliance.reference.source_url }}" target="_blank" rel="noreferrer">Fonte oficial</a>
+    </div>
+    <div class="mt-4 grid gap-3 md:grid-cols-2">
+      <div class="rounded border border-slate-200 bg-slate-50 p-4 text-sm">
+        <p class="font-medium text-slate-900">{{ aviation_compliance.reference.code }} - {{ aviation_compliance.reference.authority }}</p>
+        <p class="mt-1 text-slate-600">{{ aviation_compliance.reference.title }}</p>
+      </div>
+      <div class="rounded border {% if aviation_compliance.overall_status == 'ready' %}border-emerald-200 bg-emerald-50{% elif aviation_compliance.overall_status == 'attention' %}border-amber-200 bg-amber-50{% else %}border-red-200 bg-red-50{% endif %} p-4 text-sm">
+        <p class="text-slate-600">Status no dossiê</p>
+        <p class="mt-1 font-semibold text-slate-950">{{ aviation_compliance.label }}</p>
+      </div>
+    </div>
+    <div class="mt-4 overflow-x-auto rounded border border-slate-200">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-100 text-left text-slate-600"><tr><th class="px-4 py-3">Evidência</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Registro</th></tr></thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for item in aviation_compliance.items %}
+          <tr>
+            <td class="px-4 py-3">
+              <p class="font-medium">{{ item.name }}</p>
+              <p class="mt-1 text-xs text-slate-500">{{ item.description }}</p>
+            </td>
+            <td class="px-4 py-3">{{ item.status_label }}</td>
+            <td class="px-4 py-3">{{ item.evidence }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-xs leading-5 text-slate-500">{{ aviation_compliance.disclaimer }}</p>
   </section>
 
   <section class="grid gap-6 lg:grid-cols-[1fr_340px]">

@@ -11,31 +11,32 @@
   <link rel="stylesheet" href="/static/css/app.css">
   <script defer src="/static/js/maps.js"></script>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-950">
-  <header class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+<body class="min-h-screen bg-slate-100 text-slate-950">
+  <header class="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
       <a href="/" class="flex items-center gap-3 font-semibold">
-        <span class="grid h-9 w-9 place-items-center rounded bg-emerald-700 text-sm text-white">AA</span>
-        <span>AtestoAero</span>
+        <span class="grid h-9 w-9 place-items-center rounded bg-emerald-700 text-sm font-bold text-white shadow-sm">AA</span>
+        <span class="leading-tight">AtestoAero<br><span class="text-xs font-medium text-slate-500">Cartório Digital da Deriva</span></span>
       </a>
-      <nav class="flex gap-3 text-sm">
-        <a class="text-slate-700 hover:text-slate-950" href="/consulta/">Consultar</a>
+      <nav class="flex flex-wrap items-center gap-2 text-sm">
         {% if user.is_authenticated %}
-        <a class="text-slate-700 hover:text-slate-950" href="/">Dashboard</a>
-        <a class="text-slate-700 hover:text-slate-950" href="/upload/">Upload</a>
-        <a class="text-slate-700 hover:text-slate-950" href="/documents/">Documentos</a>
-        <a class="text-slate-700 hover:text-slate-950" href="/admin/">Admin</a>
-        <form method="post" action="/logout/">
+        <a class="nav-link" href="/admin/">Admin</a>
+        <a class="nav-link" href="/">Dashboard</a>
+        <a class="nav-link" href="/documents/">Documentos</a>
+        <a class="nav-link" href="/upload/">Upload</a>
+        <a class="nav-link" href="/consulta/">Consultar</a>
+        <form class="inline" method="post" action="/logout/">
           {% csrf_token %}
-          <button class="text-slate-700 hover:text-slate-950">Sair</button>
+          <button class="nav-link">Sair</button>
         </form>
         {% else %}
-        <a class="text-slate-700 hover:text-slate-950" href="/login/">Entrar</a>
+        <a class="nav-link" href="/consulta/">Consultar</a>
+        <a class="nav-link" href="/login/">Entrar</a>
         {% endif %}
       </nav>
     </div>
   </header>
-  <main class="mx-auto max-w-7xl px-4 py-6">
+  <main class="mx-auto max-w-7xl px-4 py-6 md:py-8">
     {% block content %}{% endblock %}
   </main>
 </body>

@@ -181,6 +181,11 @@ class Command(BaseCommand):
         self._assert("Semaforo de conformidade", self.created_flight.conformity_status in {"green", "yellow", "red"}, self.created_flight.conformity_status)
         self._assert("Pontos de telemetria", self.created_flight.telemetry_points.count() > 0, str(self.created_flight.telemetry_points.count()))
         self._assert("Evidencia documental congelada", self.created_flight.document_evidence.count() >= 4, str(self.created_flight.document_evidence.count()))
+        risk_prediction = getattr(self.created_flight, "drift_risk", None)
+        self._assert("Predicao IA de deriva", bool(risk_prediction), "")
+        if risk_prediction:
+            self._assert("Score IA valido", 0 <= risk_prediction.score <= 100, str(risk_prediction.score))
+            self._assert("Fatores IA explicaveis", bool(risk_prediction.factors), "")
 
         certificate = getattr(self.created_flight, "certificate", None)
         self._assert("Certificado gerado", bool(certificate), "")
@@ -196,7 +201,8 @@ class Command(BaseCommand):
         pages = [
             ("Detalhe operacional", reverse("flight_detail", args=[verification_id])),
             ("Status HTMX do voo", reverse("flight_processing_status", args=[verification_id])),
-            ("Dossie institucional", reverse("flight_dossier", args=[verification_id])),
+            ("Dossie Regulatorio do Voo", reverse("flight_dossier", args=[verification_id])),
+            ("PDF do Dossie Regulatorio do Voo", reverse("flight_dossier_pdf", args=[verification_id])),
             ("Portal publico", reverse("verify", args=[verification_id])),
             ("PDF publico do certificado", reverse("certificate_pdf", args=[verification_id])),
             ("Pacote regulatorio JSON", reverse("regulatory_report", args=[verification_id])),
@@ -207,6 +213,9 @@ class Command(BaseCommand):
 
         pdf_response = client.get(reverse("certificate_pdf", args=[verification_id]))
         self._assert("Content-Type PDF publico", "application/pdf" in pdf_response.get("Content-Type", ""), pdf_response.get("Content-Type", ""))
+
+        dossier_pdf_response = client.get(reverse("flight_dossier_pdf", args=[verification_id]))
+        self._assert("Content-Type PDF do dossie", "application/pdf" in dossier_pdf_response.get("Content-Type", ""), dossier_pdf_response.get("Content-Type", ""))
 
         report_response = client.get(reverse("regulatory_report", args=[verification_id]))
         self._assert("Content-Type JSON regulatorio", "application/json" in report_response.get("Content-Type", ""), report_response.get("Content-Type", ""))
@@ -234,6 +243,12 @@ class Command(BaseCommand):
         self._assert("Relatorio possui registro MAPA 298", bool(operation_record), "")
         self._assert("Registro MAPA possui dose", str(operation_record.get("applied_dose")) == "1.500", str(operation_record.get("applied_dose")))
         self._assert("Registro MAPA possui ponta", operation_record.get("nozzle_model") == "XR 110015 leque plano", operation_record.get("nozzle_model", ""))
+        risk_record = payload.get("drift_risk_prediction", {})
+        self._assert("Relatorio possui IA preditiva", bool(risk_record and risk_record.get("model_version")), str(risk_record))
+        self._assert("IA possui fatores explicaveis", bool(risk_record.get("factors")), "")
+        aviation_record = payload.get("aviation_compliance_ica_100_40", {})
+        self._assert("Relatorio possui ICA 100-40", aviation_record.get("reference", {}).get("code") == "ICA 100-40", str(aviation_record))
+        self._assert("ICA 100-40 possui evidencias", bool(aviation_record.get("items")), "")
 
         chain = validate_audit_chain()
         self._assert("Cadeia de auditoria valida", chain.get("is_valid"), chain.get("message", ""))
@@ -245,3 +260,4 @@ class Command(BaseCommand):
         if self.created_documents:
             OperatorDocument.objects.filter(pk__in=self.created_documents).delete()
             self.ok("Limpeza dos documentos QA", str(len(self.created_documents)))
+

@@ -4,6 +4,7 @@ from .models import (
     AuditEvent,
     Certificate,
     ComplianceCheck,
+    DriftRiskPrediction,
     Drone,
     FlightDocumentEvidence,
     FlightLog,
@@ -11,6 +12,10 @@ from .models import (
     PesticideLabel,
     TelemetryPoint,
 )
+
+admin.site.site_header = "Administração AtestoAero"
+admin.site.site_title = "AtestoAero"
+admin.site.index_title = "Cartório Digital da Deriva"
 
 
 @admin.register(Drone)
@@ -21,8 +26,86 @@ class DroneAdmin(admin.ModelAdmin):
 
 @admin.register(PesticideLabel)
 class PesticideLabelAdmin(admin.ModelAdmin):
-    list_display = ("name", "crop", "min_wind_speed_kmh", "max_wind_speed_kmh", "max_temperature_c", "active")
-    search_fields = ("name", "active_ingredient")
+    list_display = (
+        "name",
+        "registration_number",
+        "crop",
+        "source_system",
+        "manual_review_status",
+        "dose_range",
+        "wind_range",
+        "max_temperature_c",
+        "active",
+    )
+    search_fields = ("name", "registration_number", "active_ingredient", "source")
+    list_filter = ("source_system", "manual_review_status", "crop", "active")
+    readonly_fields = ("source_captured_at",)
+    fieldsets = (
+        (
+            "Identificação oficial",
+            {
+                "fields": (
+                    "name",
+                    "registration_number",
+                    "active_ingredient",
+                    "crop",
+                    "application_method",
+                    "active",
+                )
+            },
+        ),
+        (
+            "Dose e limites operacionais",
+            {
+                "fields": (
+                    "dose_min",
+                    "dose_max",
+                    "dose_unit",
+                    "min_wind_speed_kmh",
+                    "max_wind_speed_kmh",
+                    "max_temperature_c",
+                    "min_relative_humidity_pct",
+                    "water_body_buffer_m",
+                )
+            },
+        ),
+        (
+            "Fonte homologável",
+            {
+                "fields": (
+                    "source_system",
+                    "source",
+                    "source_url",
+                    "source_captured_at",
+                    "source_hash_sha256",
+                    "version_date",
+                )
+            },
+        ),
+        (
+            "Revisão manual",
+            {
+                "fields": (
+                    "manual_review_status",
+                    "manual_review_notes",
+                )
+            },
+        ),
+    )
+
+    @admin.display(description="Dose")
+    def dose_range(self, obj):
+        if obj.dose_min is None and obj.dose_max is None:
+            return "-"
+        if obj.dose_min == obj.dose_max or obj.dose_max is None:
+            return f"{obj.dose_min} {obj.dose_unit}".strip()
+        if obj.dose_min is None:
+            return f"até {obj.dose_max} {obj.dose_unit}".strip()
+        return f"{obj.dose_min} a {obj.dose_max} {obj.dose_unit}".strip()
+
+    @admin.display(description="Vento")
+    def wind_range(self, obj):
+        return f"{obj.min_wind_speed_kmh} a {obj.max_wind_speed_kmh} km/h"
 
 
 class TelemetryPointInline(admin.TabularInline):
@@ -56,11 +139,37 @@ class ComplianceCheckAdmin(admin.ModelAdmin):
     list_display = ("flight_log", "status", "created_at")
 
 
+@admin.register(DriftRiskPrediction)
+class DriftRiskPredictionAdmin(admin.ModelAdmin):
+    list_display = ("flight_log", "score", "probability_pct", "level", "model_version", "updated_at")
+    list_filter = ("level", "model_version")
+    search_fields = ("flight_log__verification_id", "flight_log__farm_name", "summary")
+    readonly_fields = (
+        "flight_log",
+        "score",
+        "probability_pct",
+        "level",
+        "label",
+        "model_version",
+        "summary",
+        "factors",
+        "recommendations",
+        "feature_payload",
+        "created_at",
+        "updated_at",
+    )
+
+    def has_add_permission(self, request):
+        return False
+
+
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
-    list_display = ("flight_log", "pdf_sha256", "signature_provider", "signature_status", "signature_protocol", "signed_at")
+    list_display = ("flight_log", "data_schema_version", "pdf_sha256", "signature_provider", "signature_status", "signature_protocol", "signed_at")
     readonly_fields = (
         "data_sha256",
+        "data_schema_version",
+        "data_payload",
         "pdf_sha256",
         "signature_provider",
         "signature_protocol",
@@ -77,6 +186,10 @@ class OperatorDocumentAdmin(admin.ModelAdmin):
     list_filter = ("document_type", "expires_at")
     search_fields = ("title", "identifier", "issuer", "owner__username", "owner__email")
     readonly_fields = ("file_sha256", "created_at", "updated_at")
+
+    @admin.display(description="Situação")
+    def status_label(self, obj):
+        return obj.status_label
 
 
 @admin.register(FlightDocumentEvidence)

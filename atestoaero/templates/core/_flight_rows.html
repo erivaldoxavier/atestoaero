@@ -1,17 +1,33 @@
 {% for flight in flights %}
-<tr>
-  <td class="px-4 py-3">{{ flight.created_at|date:"d/m/Y H:i" }}</td>
-  <td class="px-4 py-3">{{ flight.farm_name }}</td>
-  <td class="px-4 py-3">{{ flight.drone.model }}</td>
-  <td class="px-4 py-3">{{ flight.pesticide_label.name }}</td>
-  <td class="px-4 py-3">
+<tr class="table-row-hover">
+  <td class="px-5 py-4 whitespace-nowrap">{{ flight.created_at|date:"d/m/Y H:i" }}</td>
+  <td class="px-5 py-4">
+    <p class="font-medium text-slate-950">{{ flight.farm_name }}</p>
+    <p class="mt-1 text-xs text-slate-500">{{ flight.field_name|default:"Talhão não informado" }}</p>
+  </td>
+  <td class="px-5 py-4 whitespace-nowrap">{{ flight.drone.model }}</td>
+  <td class="px-5 py-4">{{ flight.pesticide_label.name }}</td>
+  <td class="px-5 py-4">
     <span class="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">{{ flight.get_status_display }}</span>
   </td>
-  <td class="px-4 py-3"><span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span></td>
-  <td class="px-4 py-3"><a class="text-slate-800 underline" href="/flights/{{ flight.verification_id }}/">Mapa</a></td>
-  <td class="px-4 py-3"><a class="text-slate-800 underline" href="/flights/{{ flight.verification_id }}/dossier/">Dossie</a></td>
-  <td class="px-4 py-3"><a class="text-emerald-800 underline" href="/verify/{{ flight.verification_id }}/">Verificar</a></td>
+  <td class="px-5 py-4"><span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span></td>
+  <td class="px-5 py-4">
+    {% if flight.drift_risk %}
+    <span class="risk-badge risk-{{ flight.drift_risk.level }}">{{ flight.drift_risk.score }}/100</span>
+    <p class="mt-1 text-xs text-slate-500">{{ flight.drift_risk.label }}</p>
+    {% else %}
+    <span class="rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">Pendente</span>
+    {% endif %}
+  </td>
+  <td class="px-5 py-4">
+    <div class="flex flex-wrap gap-3">
+      <a class="action-link" href="/flights/{{ flight.verification_id }}/">Mapa</a>
+      <a class="action-link" href="/flights/{{ flight.verification_id }}/dossier/">Dossiê Regulatório</a>
+      <a class="action-link" href="/flights/{{ flight.verification_id }}/dossier.pdf">PDF</a>
+    </div>
+  </td>
+  <td class="px-5 py-4"><a class="action-link" href="/verify/{{ flight.verification_id }}/">Verificar</a></td>
 </tr>
 {% empty %}
-<tr><td class="px-4 py-8 text-center text-slate-500" colspan="9">Nenhum voo processado ainda.</td></tr>
+<tr><td class="px-5 py-10 text-center text-slate-500" colspan="9">Nenhum voo processado ainda.</td></tr>
 {% endfor %}

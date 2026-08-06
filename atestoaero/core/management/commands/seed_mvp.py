@@ -27,6 +27,49 @@ LABELS = [
     ("Pirate", "clorfenapir"),
 ]
 
+LABEL_DETAILS = {
+    "Engeo Pleno S": {
+        "registration_number": "06105",
+        "application_method": "Pulverização foliar terrestre/aérea",
+        "dose_min": "0.120",
+        "dose_max": "0.250",
+        "dose_unit": "L/ha",
+        "min_wind_speed_kmh": 3,
+        "max_wind_speed_kmh": 18,
+        "max_temperature_c": 30,
+        "min_relative_humidity_pct": 55,
+        "source_system": "mapa_agrofit",
+        "source_url": "https://agrofit.agricultura.gov.br/agrofit_cons/principal_agrofit_cons",
+        "source": "MAPA/AGROFIT - pré-cadastro para revisão manual contra bula oficial antes de uso jurídico.",
+        "manual_review_status": "pending",
+        "manual_review_notes": (
+            "Exemplo inicial de inseticida para soja. Dose e condições climáticas informadas a partir de "
+            "levantamento preliminar; conferir alvo, tecnologia de aplicação, volume de calda e restrições "
+            "na bula oficial/AGROFIT antes de aprovar."
+        ),
+    },
+    "Fox Xpro": {
+        "registration_number": "24117",
+        "application_method": "Pulverização foliar terrestre/aérea",
+        "dose_min": "0.500",
+        "dose_max": "0.500",
+        "dose_unit": "L/ha",
+        "min_wind_speed_kmh": 3,
+        "max_wind_speed_kmh": 10,
+        "max_temperature_c": 30,
+        "min_relative_humidity_pct": 55,
+        "source_system": "mapa_agrofit",
+        "source_url": "https://agrofit.agricultura.gov.br/agrofit_cons/principal_agrofit_cons",
+        "source": "MAPA/AGROFIT - pré-cadastro para revisão manual contra bula oficial antes de uso jurídico.",
+        "manual_review_status": "pending",
+        "manual_review_notes": (
+            "Exemplo inicial de fungicida para soja. Dose e condições climáticas informadas a partir de "
+            "levantamento preliminar; conferir associação com óleo/adjuvante, tecnologia de aplicação, "
+            "volume de calda e restrições na bula oficial/AGROFIT antes de aprovar."
+        ),
+    },
+}
+
 
 class Command(BaseCommand):
     help = "Seed initial drones and soybean labels for the AtestoAero MVP."
@@ -55,17 +98,22 @@ class Command(BaseCommand):
             defaults={"nickname": "Agras T50 Demo", "model": "DJI Agras T50", "anac_registration": "ANAC-DEMO"},
         )
         for name, ingredient in LABELS:
+            defaults = {
+                "active_ingredient": ingredient,
+                "min_wind_speed_kmh": 3,
+                "max_wind_speed_kmh": 10,
+                "max_temperature_c": 30,
+                "min_relative_humidity_pct": 55,
+                "water_body_buffer_m": 250,
+                "source_system": "mapa_agrofit",
+                "source": "MAPA/AGROFIT - cadastro inicial pendente de revisão manual.",
+                "manual_review_status": "pending",
+                "active": True,
+            }
+            defaults.update(LABEL_DETAILS.get(name, {}))
             PesticideLabel.objects.update_or_create(
                 name=name,
                 crop="soja",
-                defaults={
-                    "active_ingredient": ingredient,
-                    "min_wind_speed_kmh": 3,
-                    "max_wind_speed_kmh": 10,
-                    "max_temperature_c": 30,
-                    "min_relative_humidity_pct": 55,
-                    "water_body_buffer_m": 250,
-                    "active": True,
-                },
+                defaults=defaults,
             )
         self.stdout.write(self.style.SUCCESS("Seed MVP concluido. Login demo@atestoaero.com.br / Atesto@2026"))

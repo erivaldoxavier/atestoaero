@@ -1,92 +1,172 @@
 {% extends "base.html" %}
-{% block title %}Mapa da Operacao - AtestoAero{% endblock %}
+{% block title %}Mapa da Operação - AtestoAero{% endblock %}
 {% block content %}
 <section class="space-y-6">
   <div class="rounded border border-slate-200 bg-white p-6">
-    <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div>
-        <p class="text-sm font-medium text-emerald-700">Detalhe operacional</p>
-        <h1 class="mt-1 text-2xl font-semibold">{{ flight.farm_name }} / {{ flight.field_name }}</h1>
-        <p class="mt-2 text-sm text-slate-500">{{ flight.drone.model }} - {{ flight.pesticide_label.name }}</p>
+        <p class="text-sm font-semibold text-emerald-700">Detalhe operacional</p>
+        <h1 class="mt-1 text-2xl font-semibold text-slate-950">{{ flight.farm_name }}{% if flight.field_name %} / {{ flight.field_name }}{% endif %}</h1>
+        <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600">{{ flight.drone.model }} · {{ flight.pesticide_label.name }} · {{ flight.crop|default:flight.pesticide_label.crop }}</p>
+        <p class="mt-2 break-all font-mono text-xs text-slate-500">{{ flight.verification_id }}</p>
       </div>
-      <span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span>
+        <a class="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50" href="/flights/{{ flight.verification_id }}/dossier/">Dossiê Regulatório</a>
+        <a class="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50" href="/flights/{{ flight.verification_id }}/dossier.pdf">Dossiê PDF</a>
+        <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href="/verify/{{ flight.verification_id }}/">Portal público</a>
+      </div>
     </div>
   </div>
 
-  <section class="grid gap-6 lg:grid-cols-[1fr_360px]">
-    <div class="rounded border border-slate-200 bg-white p-4">
-      <div id="operation-map" class="map-panel map-panel-large"></div>
+  <section class="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+    <div class="metric-card">
+      <p class="text-sm font-medium text-slate-500">Pontos processados</p>
+      <p class="mt-2 text-3xl font-semibold">{{ geo.point_count }}</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-sm font-medium text-slate-500">Período</p>
+      <p class="mt-2 text-sm font-semibold">{{ geo.started_at|date:"d/m/Y H:i:s" }}</p>
+      <p class="mt-1 text-sm text-slate-600">{{ geo.finished_at|date:"d/m/Y H:i:s" }}</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-sm font-medium text-slate-500">Vento e temperatura</p>
+      <p class="mt-2 text-xl font-semibold">{{ flight.wind_speed_kmh }} km/h · {{ flight.temperature_c }} °C</p>
+      <p class="mt-1 text-xs text-slate-500">Direção {{ flight.wind_direction_deg|default:"-" }} graus</p>
+    </div>
+    <div class="metric-card">
+      <p class="text-sm font-medium text-slate-500">Área e dose</p>
+      <p class="mt-2 text-xl font-semibold">{{ flight.treated_area_ha|default:"-" }} ha</p>
+      <p class="mt-1 text-xs text-slate-500">{{ flight.applied_dose|default:"-" }} {{ flight.dose_unit }}</p>
+    </div>
+    <div class="metric-card border-cyan-200">
+      <p class="text-sm font-medium text-slate-500">AtestoAero AI Risk</p>
+      {% if flight.drift_risk %}
+      <p class="mt-2 text-xl font-semibold text-cyan-800">{{ flight.drift_risk.score }}/100</p>
+      <p class="mt-1 text-xs text-slate-500">{{ flight.drift_risk.label }} · {{ flight.drift_risk.probability_pct }}%</p>
+      {% else %}
+      <p class="mt-2 text-xl font-semibold text-slate-600">Pendente</p>
+      <p class="mt-1 text-xs text-slate-500">Gerado após processamento.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if flight.drift_risk %}
+  <section class="rounded border border-cyan-200 bg-cyan-50 p-5">
+    <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-cyan-800">IA preditiva explicável</p>
+        <h2 class="mt-1 font-semibold text-slate-950">{{ flight.drift_risk.label }}</h2>
+        <p class="mt-2 text-sm leading-6 text-slate-700">{{ flight.drift_risk.summary }}</p>
+      </div>
+      <span class="risk-badge risk-{{ flight.drift_risk.level }}">{{ flight.drift_risk.score }}/100</span>
+    </div>
+    <div class="mt-4 grid gap-3 md:grid-cols-3">
+      {% for factor in flight.drift_risk.factors|slice:":6" %}
+      <div class="rounded border border-cyan-100 bg-white p-3 text-sm">
+        <p class="font-semibold">{{ factor.name }}</p>
+        <p class="mt-1 text-xs text-slate-500">{{ factor.measured }} · {{ factor.expected }}</p>
+        <p class="mt-2 text-xs text-slate-600">{{ factor.explanation }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div class="rounded border border-slate-200 bg-white">
+      <div class="border-b border-slate-200 px-5 py-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Evidência geográfica</p>
+        <h2 class="mt-1 font-semibold">Trilha de voo e área da operação</h2>
+      </div>
+      <div class="p-4">
+        <div id="operation-map" class="map-panel map-panel-large"></div>
+      </div>
     </div>
     <aside class="space-y-4">
       <div hx-get="/flights/{{ flight.verification_id }}/status/" hx-trigger="load, every 4s" hx-swap="innerHTML">
         {% include "core/_flight_processing_status.html" %}
       </div>
-      <div class="rounded border border-slate-200 bg-white p-4">
-        <h2 class="font-semibold">Resumo geografico</h2>
-        <dl class="mt-3 space-y-3 text-sm">
-          <div><dt class="text-slate-500">Fonte dos dados</dt><dd>{{ flight.extracted_summary.source_format|default:"-" }}</dd></div>
-          {% if flight.extracted_summary.warning %}
-          <div><dt class="text-slate-500">Aviso</dt><dd class="text-amber-700">{{ flight.extracted_summary.warning }}</dd></div>
-          {% endif %}
-          <div><dt class="text-slate-500">Pontos processados</dt><dd>{{ geo.point_count }}</dd></div>
-          <div><dt class="text-slate-500">Inicio</dt><dd>{{ geo.started_at|date:"d/m/Y H:i:s" }}</dd></div>
-          <div><dt class="text-slate-500">Fim</dt><dd>{{ geo.finished_at|date:"d/m/Y H:i:s" }}</dd></div>
-          <div><dt class="text-slate-500">Velocidade media</dt><dd>{% if geo.avg_speed_kmh %}{{ geo.avg_speed_kmh|floatformat:2 }} km/h{% else %}-{% endif %}</dd></div>
-          <div><dt class="text-slate-500">Ponto inicial</dt><dd class="font-mono text-xs">{{ geo.start.lat }}, {{ geo.start.lon }}</dd></div>
-          <div><dt class="text-slate-500">Ponto final</dt><dd class="font-mono text-xs">{{ geo.end.lat }}, {{ geo.end.lon }}</dd></div>
-        </dl>
-      </div>
-      <div class="rounded border border-slate-200 bg-white p-4">
+
+      <div class="rounded border border-slate-200 bg-white p-5">
         <h2 class="font-semibold">Registro MAPA 298/2021</h2>
-        <dl class="mt-3 space-y-3 text-sm">
-          <div><dt class="text-slate-500">Cultura / area</dt><dd>{{ flight.crop|default:flight.pesticide_label.crop }} / {{ flight.treated_area_ha|default:"-" }} ha</dd></div>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div><dt class="text-slate-500">Cultura / área</dt><dd class="font-medium">{{ flight.crop|default:flight.pesticide_label.crop }} / {{ flight.treated_area_ha|default:"-" }} ha</dd></div>
           <div><dt class="text-slate-500">Atividade</dt><dd>{{ flight.get_activity_type_display|default:"-" }} / {{ flight.get_application_type_display|default:"-" }}</dd></div>
           <div><dt class="text-slate-500">Produto / classe</dt><dd>{{ flight.pesticide_label.name }} / {{ flight.get_product_class_display|default:"-" }}</dd></div>
           <div><dt class="text-slate-500">Volume / dose</dt><dd>{{ flight.applied_volume_l|default:"-" }} L / {{ flight.applied_dose|default:"-" }} {{ flight.dose_unit }}</dd></div>
           <div><dt class="text-slate-500">Altura de voo</dt><dd>{{ flight.flight_height_m|default:"-" }} m</dd></div>
-          <div><dt class="text-slate-500">Vento</dt><dd>{{ flight.wind_speed_kmh }} km/h · {{ flight.wind_direction_deg|default:"-" }} graus</dd></div>
           <div><dt class="text-slate-500">Ponta/bico</dt><dd>{{ flight.nozzle_model|default:"-" }}</dd></div>
         </dl>
       </div>
-      <div class="rounded border border-slate-200 bg-white p-4">
-        <h2 class="font-semibold">Bounding box</h2>
-        <p class="mt-3 font-mono text-xs">Lat {{ geo.bounds.min_latitude }} / {{ geo.bounds.max_latitude }}</p>
-        <p class="mt-1 font-mono text-xs">Lon {{ geo.bounds.min_longitude }} / {{ geo.bounds.max_longitude }}</p>
-      </div>
-      <div class="rounded border border-slate-200 bg-white p-4">
-        <h2 class="font-semibold">Regularidade documental</h2>
-        <div class="mt-3 space-y-2">
-          {% for item in document_evidence %}
-          <div class="rounded border {% if item.status == 'valid' %}border-emerald-200 bg-emerald-50{% elif item.status == 'expiring' %}border-amber-200 bg-amber-50{% else %}border-red-200 bg-red-50{% endif %} p-3 text-sm">
-            <div class="flex items-start justify-between gap-2">
-              <p class="font-medium">{{ item.get_document_type_display }}</p>
-              <span class="text-xs font-semibold">{{ item.get_status_display }}</span>
-            </div>
-            <p class="mt-1 text-xs text-slate-600">{{ item.title }}</p>
-            <p class="mt-1 text-xs text-slate-500">Vencimento: {{ item.expires_at|date:"d/m/Y"|default:"-" }}</p>
-            {% if item.file_sha256 %}<p class="mt-1 break-all font-mono text-xs text-slate-500">{{ item.file_sha256|slice:":16" }}</p>{% endif %}
-          </div>
-          {% empty %}
-          <p class="text-sm text-slate-500">Evidencia documental ainda nao capturada para este voo.</p>
-          {% endfor %}
-        </div>
-      </div>
-      {% if flight.certificate %}
-      <div class="rounded border border-slate-200 bg-white p-4">
-        <h2 class="font-semibold">Assinatura digital</h2>
-        <dl class="mt-3 space-y-3 text-sm">
-          <div><dt class="text-slate-500">Provedor</dt><dd>{{ flight.certificate.signature_provider }}</dd></div>
-          <div><dt class="text-slate-500">Status</dt><dd>{{ flight.certificate.signature_status }}</dd></div>
-          <div><dt class="text-slate-500">Protocolo</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_protocol|default:"pendente" }}</dd></div>
+
+      <div class="rounded border border-slate-200 bg-white p-5">
+        <h2 class="font-semibold">Coordenadas e telemetria</h2>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div><dt class="text-slate-500">Fonte dos dados</dt><dd>{{ flight.extracted_summary.source_format|default:"-" }}</dd></div>
+          {% if flight.extracted_summary.warning %}
+          <div><dt class="text-slate-500">Aviso</dt><dd class="text-amber-700">{{ flight.extracted_summary.warning }}</dd></div>
+          {% endif %}
+          <div><dt class="text-slate-500">Velocidade média</dt><dd>{% if geo.avg_speed_kmh %}{{ geo.avg_speed_kmh|floatformat:2 }} km/h{% else %}-{% endif %}</dd></div>
+          <div><dt class="text-slate-500">Ponto inicial</dt><dd class="font-mono text-xs">{{ geo.start.lat }}, {{ geo.start.lon }}</dd></div>
+          <div><dt class="text-slate-500">Ponto final</dt><dd class="font-mono text-xs">{{ geo.end.lat }}, {{ geo.end.lon }}</dd></div>
+          <div><dt class="text-slate-500">Bounding box</dt><dd class="font-mono text-xs">Lat {{ geo.bounds.min_latitude }} / {{ geo.bounds.max_latitude }}<br>Lon {{ geo.bounds.min_longitude }} / {{ geo.bounds.max_longitude }}</dd></div>
         </dl>
       </div>
-      {% endif %}
-      <div class="rounded border border-slate-200 bg-white p-4">
-        <a class="block text-emerald-800 underline" href="/flights/{{ flight.verification_id }}/dossier/">Abrir dossie institucional</a>
-        <a class="mt-2 block text-emerald-800 underline" href="/verify/{{ flight.verification_id }}/">Abrir portal publico</a>
-        <a class="mt-2 block text-emerald-800 underline" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Baixar pacote regulatorio JSON</a>
-      </div>
     </aside>
+  </section>
+
+  <section class="grid gap-6 lg:grid-cols-[1fr_380px]">
+    <div class="rounded border border-slate-200 bg-white">
+      <div class="border-b border-slate-200 px-5 py-4">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Documentos congelados na emissão</p>
+        <h2 class="mt-1 font-semibold">Regularidade documental</h2>
+      </div>
+      <div class="grid gap-3 p-5 md:grid-cols-2">
+        {% for item in document_evidence %}
+        <div class="rounded border {% if item.status == 'valid' %}border-emerald-200 bg-emerald-50{% elif item.status == 'expiring' %}border-amber-200 bg-amber-50{% else %}border-red-200 bg-red-50{% endif %} p-4 text-sm">
+          <div class="flex items-start justify-between gap-2">
+            <p class="font-semibold">{{ item.get_document_type_display }}</p>
+            <span class="text-xs font-semibold">{{ item.get_status_display }}</span>
+          </div>
+          <p class="mt-2 text-slate-600">{{ item.title }}</p>
+          <p class="mt-2 text-xs text-slate-500">Vencimento: {{ item.expires_at|date:"d/m/Y"|default:"-" }}</p>
+          {% if item.file_sha256 %}<p class="mt-2 break-all font-mono text-xs text-slate-500">{{ item.file_sha256|slice:":24" }}</p>{% endif %}
+        </div>
+        {% empty %}
+        <p class="text-sm text-slate-500">Evidência documental ainda não capturada para este voo.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="space-y-4">
+      {% if flight.certificate %}
+      <div class="rounded border border-slate-200 bg-white p-5">
+        <h2 class="font-semibold">Assinatura digital PAdES</h2>
+        <p class="mt-2 text-sm text-slate-600">{{ flight.certificate.signature_evidence_label }}</p>
+        <dl class="mt-4 space-y-3 text-sm">
+          <div><dt class="text-slate-500">Provedor</dt><dd>{{ flight.certificate.signature_provider_label }}</dd></div>
+          <div><dt class="text-slate-500">Ambiente</dt><dd>{{ flight.certificate.signature_environment_label }}</dd></div>
+          <div><dt class="text-slate-500">Status</dt><dd>{{ flight.certificate.get_signature_status_display }}</dd></div>
+          <div><dt class="text-slate-500">Protocolo Bry</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_id|default:"pendente" }}</dd></div>
+          <div><dt class="text-slate-500">Hash Bry do documento</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_document_hash|default:"-" }}</dd></div>
+          <div><dt class="text-slate-500">Resposta</dt><dd>{{ flight.certificate.signature_response_mode|default:"-" }}</dd></div>
+        </dl>
+        {% if flight.certificate.is_signature_homologation %}
+        <p class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Homologação Bry ativa para validação técnica. Em produção, usar certificado ICP-Brasil definitivo e endpoint produtivo.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+      <div class="rounded border border-slate-200 bg-white p-5">
+        <h2 class="font-semibold">Pacote de evidências</h2>
+        <div class="mt-4 grid gap-2 text-sm">
+          <a class="action-link" href="/flights/{{ flight.verification_id }}/dossier/">Abrir Dossiê Regulatório do Voo</a>
+          <a class="action-link" href="/flights/{{ flight.verification_id }}/dossier.pdf">Baixar Dossiê Regulatório em PDF</a>
+          <a class="action-link" href="/verify/{{ flight.verification_id }}/">Abrir portal público</a>
+          <a class="action-link" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Baixar pacote regulatório JSON</a>
+        </div>
+      </div>
+    </div>
   </section>
 </section>
 {{ map_points|json_script:"map-points" }}
