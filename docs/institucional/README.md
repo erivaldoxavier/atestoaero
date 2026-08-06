@@ -13,7 +13,7 @@ Ela complementa a documentacao tecnica do projeto. A linguagem aqui e voltada a 
 - `perguntas-frequentes.md`: respostas curtas para perguntas provaveis de SINDAG, MAPA, ANAC, operadores e investidores.
 - `checklist-reuniao.md`: itens para preparar antes de uma reuniao institucional.
 - `pitch-3-minutos-start-bsb.md`: fala de 3 minutos para banca, entrevista ou etapa complementar do Start BSB.
-- `../editais/start-bsb-2026-candidatura-aerocertus.md`: proposta base para o Start BSB 2026/2027.
+- `../editais/start-bsb-2026-candidatura-atesto-aero.md`: proposta base para o Start BSB 2026/2027.
 - `../editais/start-bsb-2026-respostas-formulario.md`: respostas curtas para formulario de edital.
 
 ## Posicionamento

@@ -1,11 +1,11 @@
-# Start BSB 2026/2027 - Candidatura AeroCertus
+# Start BSB 2026/2027 - Candidatura Atesto Aero
 
-Documento de base para inscricao do AeroCertus no Programa FAPDF Start BSB - 3o Ciclo 2026/2027.
+Documento de base para inscricao do Atesto Aero no Programa FAPDF Start BSB - 3o Ciclo 2026/2027.
 
 ## Dados gerais
 
-- Nome comercial: AeroCertus
-- Nome interno do projeto: AtestoAero
+- Nome comercial do projeto: Atesto Aero
+- Nome tecnico/repo: AtestoAero
 - Razao social do proponente: TECHDDM INOVA SIMPLES (I.S.)
 - CNPJ do proponente: 55.960.509/0001-78
 - Tipo de estabelecimento: Matriz
@@ -34,13 +34,13 @@ Documento de base para inscricao do AeroCertus no Programa FAPDF Start BSB - 3o 
 - Valor de fomento pretendido: ate R$ 110.000,00
 - Localizacao estrategica: Brasilia-DF / RIDE, com piloto inicial no eixo DF, Cristalina-GO e entorno agricola
 - Setores: Agritech, RegTech, GovTech, Legaltech, IA aplicada, rastreabilidade agroambiental
-- Dominio pretendido: aerocertus.com.br
-- Demo pretendida: demo.aerocertus.com.br
+- Dominio pretendido: atestoaero.com.br
+- Demo pretendida: demo.atestoaero.com.br
 - Repositorio: https://github.com/erivaldoxavier/atestoaero
 
 ## Resumo executivo
 
-O AeroCertus e um SaaS de certificacao digital e rastreabilidade regulatoria para aplicacao aerea agricola com drones. A plataforma transforma logs de voo, telemetria, condicoes meteorologicas, dados de bula, documentos do operador e evidencias geograficas em um Dossie Regulatorio do Voo, verificavel por QR code e preparado para assinatura digital PAdES/ICP-Brasil.
+O Atesto Aero e um SaaS de certificacao digital e rastreabilidade regulatoria para aplicacao aerea agricola com drones. A plataforma transforma logs de voo, telemetria, condicoes meteorologicas, dados de bula, documentos do operador e evidencias geograficas em um Dossie Regulatorio do Voo, verificavel por QR code e preparado para assinatura digital PAdES/ICP-Brasil.
 
 O produto atua como uma camada de confianca para o mercado de drones agricolas, permitindo comprovar quando, onde, como e em quais condicoes uma pulverizacao ocorreu. A solucao fortalece a cadeia de custodia, reduz inseguranca operacional e cria evidencias auditaveis para operadores, produtores, cooperativas, seguradoras, entidades setoriais e orgaos publicos.
 
@@ -63,7 +63,7 @@ O mercado ja possui drones, pilotos e dados. O que falta e uma camada confiavel,
 
 ## Oportunidade
 
-O AeroCertus nasce em um momento favoravel: expansao acelerada dos drones agricolas, maior exigencia por conformidade ambiental, busca por profissionalizacao dos operadores e interesse institucional em rastreabilidade.
+O Atesto Aero nasce em um momento favoravel: expansao acelerada dos drones agricolas, maior exigencia por conformidade ambiental, busca por profissionalizacao dos operadores e interesse institucional em rastreabilidade.
 
 A oportunidade inicial esta em operadores de drones agricolas e empresas de aplicacao que precisam diferenciar seu servico, reduzir risco e entregar um documento mais profissional ao produtor. Em seguida, a solucao pode atender cooperativas, grupos agricolas, seguradoras, revendas, entidades setoriais e orgaos publicos.
 
@@ -71,7 +71,7 @@ O primeiro mercado-alvo e o eixo DF, Cristalina-GO e entorno, com foco em soja e
 
 ## Solucao
 
-O AeroCertus organiza as evidencias de cada operacao em um fluxo unico:
+O Atesto Aero organiza as evidencias de cada operacao em um fluxo unico:
 
 1. O operador envia o arquivo de telemetria exportado do drone ou plataforma agricola.
 2. O sistema extrai trilha geografica, horarios, coordenadas e dados operacionais.
@@ -115,7 +115,7 @@ Ele reune em uma unica tela e PDF:
 
 ## Inovacao
 
-A inovacao do AeroCertus nao esta apenas em processar telemetria. O diferencial e transformar uma operacao agricola com drone em evidencia digital auditavel, combinando tecnologia, regulacao e cadeia de custodia.
+A inovacao do Atesto Aero nao esta apenas em processar telemetria. O diferencial e transformar uma operacao agricola com drone em evidencia digital auditavel, combinando tecnologia, regulacao e cadeia de custodia.
 
 Principais pontos de inovacao:
 
@@ -221,7 +221,7 @@ Mercado inicial recomendado:
 
 ## Estrategia de entrada no mercado
 
-1. Publicar demo estavel em AWS Lightsail com dominio demo.aerocertus.com.br.
+1. Publicar demo estavel em DigitalOcean ou VPS equivalente com dominio demo.atestoaero.com.br.
 2. Rodar pilotos fundadores com 3 a 5 operadores regionais.
 3. Apresentar o Dossie Regulatorio do Voo ao SINDAG e cooperativas.
 4. Validar campos obrigatorios com operadores e especialistas.
@@ -254,7 +254,7 @@ Objetivo do fomento: transformar o MVP funcional em piloto institucional validad
 ### Mes 1
 
 - Subir demo publica em AWS Lightsail.
-- Configurar demo.aerocertus.com.br.
+- Configurar demo.atestoaero.com.br.
 - Rodar QA completo.
 - Preparar material institucional.
 - Fechar 3 parceiros piloto.
@@ -285,7 +285,7 @@ Objetivo do fomento: transformar o MVP funcional em piloto institucional validad
 
 ## Impacto no DF/RIDE
 
-O AeroCertus tem aderencia direta ao Distrito Federal e a RIDE por combinar agricultura tecnificada, drones, regulacao, inovacao e proximidade com orgaos publicos.
+O Atesto Aero tem aderencia direta ao Distrito Federal e a RIDE por combinar agricultura tecnificada, drones, regulacao, inovacao e proximidade com orgaos publicos.
 
 Impactos esperados:
 
@@ -300,7 +300,7 @@ Impactos esperados:
 
 ## Impacto para o agro brasileiro
 
-O AeroCertus pode contribuir para elevar o padrao de confianca das operacoes com drones agricolas no Brasil.
+O Atesto Aero pode contribuir para elevar o padrao de confianca das operacoes com drones agricolas no Brasil.
 
 Beneficios esperados:
 
@@ -313,26 +313,26 @@ Beneficios esperados:
 - base de dados para analise estatistica de risco de deriva;
 - suporte futuro a seguros, credito, certificacoes e programas ESG.
 
-## Por que o Start BSB e estrategico para o AeroCertus
+## Por que o Start BSB e estrategico para o Atesto Aero
 
 O Start BSB pode acelerar a transformacao do MVP em produto validado no mercado. O programa oferece fomento, metodologia, conexoes e credibilidade institucional em uma fase decisiva: a validacao com operadores reais e a primeira demonstracao publica estavel.
 
-O AeroCertus esta no ponto adequado para o Eixo II porque ja possui MVP funcional, mas ainda precisa estruturar pilotos, validar modelo de negocio, gerar tracao inicial e profissionalizar a operacao comercial.
+O Atesto Aero esta no ponto adequado para o Eixo II porque ja possui MVP funcional, mas ainda precisa estruturar pilotos, validar modelo de negocio, gerar tracao inicial e profissionalizar a operacao comercial.
 
 ## Frase de impacto
 
-O AeroCertus cria a camada de confianca digital da aplicacao aerea agricola com drones, convertendo telemetria, clima, bula e documentos em um dossie verificavel, auditavel e preparado para assinatura digital.
+O Atesto Aero cria a camada de confianca digital da aplicacao aerea agricola com drones, convertendo telemetria, clima, bula e documentos em um dossie verificavel, auditavel e preparado para assinatura digital.
 
 ## Pitch de 30 segundos
 
-O AeroCertus e um SaaS de rastreabilidade regulatoria para pulverizacao agricola com drones. O sistema transforma logs de voo, mapa, clima, bula e documentos do operador em um Dossie Regulatorio do Voo, com QR code, portal publico, hashes, auditoria, IA preditiva de risco de deriva e assinatura PAdES. Nosso objetivo e criar um padrao brasileiro de prova tecnica para aplicacoes aereas agricolas, reduzindo inseguranca para operador, produtor, seguradora e fiscalizacao.
+O Atesto Aero e um SaaS de rastreabilidade regulatoria para pulverizacao agricola com drones. O sistema transforma logs de voo, mapa, clima, bula e documentos do operador em um Dossie Regulatorio do Voo, com QR code, portal publico, hashes, auditoria, IA preditiva de risco de deriva e assinatura PAdES. Nosso objetivo e criar um padrao brasileiro de prova tecnica para aplicacoes aereas agricolas, reduzindo inseguranca para operador, produtor, seguradora e fiscalizacao.
 
 ## Pendencias antes do envio
 
 - Confirmar se o formulario exigira nome fantasia; no comprovante CNPJ o titulo do estabelecimento aparece mascarado.
 - Confirmar se o edital exigira comprovante de sede/domicilio e documentos do representante legal.
 - Subir demo publica ou anexar evidencias do MVP local.
-- Atualizar marca nos documentos: AeroCertus como nome comercial e AtestoAero como nome interno/projeto.
+- Manter padronizacao de marca: Atesto Aero em materiais comerciais e AtestoAero no nome tecnico do repositorio/sistema.
 - Preparar PDF institucional de 3 a 5 paginas.
 - Separar prints do dashboard, dossie, portal publico, PDF e QR code.
 - Anexar link do repositorio, se adequado.

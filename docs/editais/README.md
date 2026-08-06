@@ -1,10 +1,10 @@
 # Editais e fomento
 
-Esta pasta organiza materiais de candidatura do AeroCertus/AtestoAero para editais, programas de fomento, incubacao, pre-aceleracao e aceleracao.
+Esta pasta organiza materiais de candidatura do Atesto Aero/AtestoAero para editais, programas de fomento, incubacao, pre-aceleracao e aceleracao.
 
 ## Start BSB 2026/2027
 
-- `start-bsb-2026-candidatura-aerocertus.md`: documento completo da proposta.
+- `start-bsb-2026-candidatura-atesto-aero.md`: documento completo da proposta.
 - `start-bsb-2026-respostas-formulario.md`: respostas curtas para copiar e adaptar no formulario.
 - `../institucional/pitch-3-minutos-start-bsb.md`: roteiro oral para banca ou entrevista.
 

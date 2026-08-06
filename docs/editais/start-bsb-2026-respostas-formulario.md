@@ -28,16 +28,16 @@ Versao resumida para copiar e adaptar no formulario da 1a etapa.
 - Coordenador do projeto: Erivaldo Xavier Duarte
 - E-mail de contato do projeto: xxavier17@gmail.com
 - Telefone/WhatsApp do projeto: (61) 99808-1361
-- Nome comercial do projeto: AeroCertus
-- Nome interno/projeto tecnico: AtestoAero
+- Nome comercial do projeto: Atesto Aero
+- Nome tecnico/repo: AtestoAero
 
 ## Nome do projeto
 
-AeroCertus - Dossie Regulatorio do Voo para aplicacao agricola com drones
+Atesto Aero - Dossie Regulatorio do Voo para aplicacao agricola com drones
 
 ## Descricao curta
 
-O AeroCertus e um SaaS de certificacao digital e rastreabilidade regulatoria para pulverizacao agricola com drones. A plataforma transforma telemetria, mapa, clima, bula, documentos do operador e dados da operacao em um Dossie Regulatorio do Voo, com QR code, portal publico, hashes, auditoria, IA preditiva de risco de deriva e assinatura digital PAdES/ICP-Brasil.
+O Atesto Aero e um SaaS de certificacao digital e rastreabilidade regulatoria para pulverizacao agricola com drones. A plataforma transforma telemetria, mapa, clima, bula, documentos do operador e dados da operacao em um Dossie Regulatorio do Voo, com QR code, portal publico, hashes, auditoria, IA preditiva de risco de deriva e assinatura digital PAdES/ICP-Brasil.
 
 ## Problema
 
@@ -45,11 +45,11 @@ Operacoes de pulverizacao com drones agricolas geram dados tecnicos, mas essas e
 
 ## Solucao
 
-O AeroCertus organiza todas as evidencias da operacao em um dossie digital verificavel. O sistema recebe o log de voo, extrai a trilha geografica, cruza dados operacionais com regras de bula e clima, vincula documentos do operador, calcula hashes, gera PDF com QR code e disponibiliza portal publico de verificacao. O resultado e uma prova tecnica auditavel da aplicacao agricola.
+O Atesto Aero organiza todas as evidencias da operacao em um dossie digital verificavel. O sistema recebe o log de voo, extrai a trilha geografica, cruza dados operacionais com regras de bula e clima, vincula documentos do operador, calcula hashes, gera PDF com QR code e disponibiliza portal publico de verificacao. O resultado e uma prova tecnica auditavel da aplicacao agricola.
 
 ## Inovacao
 
-A inovacao esta em criar uma camada de confianca digital para aplicacao aerea agricola com drones. O AeroCertus combina telemetria, geografia, bula, documentos, assinatura PAdES, hashes, auditoria e IA preditiva explicavel em um unico Dossie Regulatorio do Voo. Diferente de dashboards de drone, o foco e prova tecnica, rastreabilidade e verificacao publica.
+A inovacao esta em criar uma camada de confianca digital para aplicacao aerea agricola com drones. O Atesto Aero combina telemetria, geografia, bula, documentos, assinatura PAdES, hashes, auditoria e IA preditiva explicavel em um unico Dossie Regulatorio do Voo. Diferente de dashboards de drone, o foco e prova tecnica, rastreabilidade e verificacao publica.
 
 ## Estagio atual
 
@@ -65,7 +65,7 @@ O modelo comercial e SaaS B2B com mensalidade por operador e cobranca por atesta
 
 ## Diferencial competitivo
 
-O AeroCertus nao compete diretamente como software de voo. Ele cria a camada de prova tecnica da operacao agricola. O diferencial e entregar um dossie verificavel por QR code, com mapa, hashes, documentos, regras de bula, IA preditiva, assinatura digital e auditoria. Isso atende uma dor crescente de conformidade, profissionalizacao e seguranca juridica no uso de drones agricolas.
+O Atesto Aero nao compete diretamente como software de voo. Ele cria a camada de prova tecnica da operacao agricola. O diferencial e entregar um dossie verificavel por QR code, com mapa, hashes, documentos, regras de bula, IA preditiva, assinatura digital e auditoria. Isso atende uma dor crescente de conformidade, profissionalizacao e seguranca juridica no uso de drones agricolas.
 
 ## Impacto no DF/RIDE
 
@@ -73,7 +73,7 @@ O projeto fortalece o ecossistema de inovacao do DF/RIDE ao conectar AgTech, Gov
 
 ## Impacto social, ambiental e economico
 
-O AeroCertus contribui para aplicacoes agricolas mais rastreaveis, transparentes e responsaveis. A solucao reduz assimetria de informacao, melhora evidencias para fiscalizacao, apoia boas praticas de pulverizacao, fortalece operadores formais e cria base para seguros, credito e programas ESG no agro. O impacto economico vem da reducao de risco e da profissionalizacao do mercado.
+O Atesto Aero contribui para aplicacoes agricolas mais rastreaveis, transparentes e responsaveis. A solucao reduz assimetria de informacao, melhora evidencias para fiscalizacao, apoia boas praticas de pulverizacao, fortalece operadores formais e cria base para seguros, credito e programas ESG no agro. O impacto economico vem da reducao de risco e da profissionalizacao do mercado.
 
 ## Uso do recurso de R$ 110 mil
 
@@ -91,12 +91,12 @@ Meses 4 a 6: converter pilotos em clientes, melhorar seguranca, formalizar parce
 
 ## Pitch de uma frase
 
-O AeroCertus transforma voos de pulverizacao agricola com drones em dossies digitais verificaveis, auditaveis e preparados para assinatura ICP-Brasil.
+O Atesto Aero transforma voos de pulverizacao agricola com drones em dossies digitais verificaveis, auditaveis e preparados para assinatura ICP-Brasil.
 
 ## Pitch de 30 segundos
 
-O AeroCertus e uma plataforma SaaS para rastreabilidade regulatoria da aplicacao aerea agricola com drones. Ela transforma log de voo, mapa, clima, bula e documentos do operador em um Dossie Regulatorio do Voo com QR code, portal publico, hashes, auditoria, IA preditiva e assinatura digital. Nosso objetivo e criar um padrao de prova tecnica para reduzir risco, aumentar confianca e profissionalizar o mercado brasileiro de drones agricolas.
+O Atesto Aero e uma plataforma SaaS para rastreabilidade regulatoria da aplicacao aerea agricola com drones. Ela transforma log de voo, mapa, clima, bula e documentos do operador em um Dossie Regulatorio do Voo com QR code, portal publico, hashes, auditoria, IA preditiva e assinatura digital. Nosso objetivo e criar um padrao de prova tecnica para reduzir risco, aumentar confianca e profissionalizar o mercado brasileiro de drones agricolas.
 
 ## Porque o Eixo II
 
-O AeroCertus ja possui MVP funcional, mas precisa validar mercado, pilotos reais, modelo comercial e operacao. O Eixo II e o mais adequado porque apoia negocios em fase de incubacao e pre-aceleracao, com necessidade de fortalecer experimentacao, validar modelo de negocio e criar condicoes para receita recorrente.
+O Atesto Aero ja possui MVP funcional, mas precisa validar mercado, pilotos reais, modelo comercial e operacao. O Eixo II e o mais adequado porque apoia negocios em fase de incubacao e pre-aceleracao, com necessidade de fortalecer experimentacao, validar modelo de negocio e criar condicoes para receita recorrente.
