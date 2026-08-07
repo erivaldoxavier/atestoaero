@@ -273,6 +273,7 @@ def build_pdf():
                 [
                     ("Foco inicial", "Pulverizacao de soja com drones DJI Agras T40/T50."),
                     ("Regiao piloto", "Cristalina-GO/DF, com possibilidade de expansao para operadores indicados."),
+                    ("Demo publica", "https://atestoaero.tech"),
                     ("Publico-alvo", "Operadores, produtores, entidades setoriais, seguradoras e orgaos reguladores."),
                     ("Objetivo", "Validar um padrao privado, auditavel e verificavel de evidencias de deriva."),
                     ("Data", today),
@@ -446,10 +447,10 @@ def build_pdf():
             info_table(
                 [
                     ("ICP-Brasil", "Concluir homologacao BRy/Soluti e testar assinatura PAdES real."),
-                    ("Ambiente publico", "Subir URL estavel para que QR Code funcione em celular e reunioes."),
+                    ("Ambiente publico", "Publicado em https://atestoaero.tech com HTTPS, QR Code e portal publico."),
                     ("Bulas oficiais", "Cadastrar defensivos prioritarios a partir de AGROFIT/MAPA com fonte, data e hash."),
                     ("Logs reais", "Validar arquivos reais de operadores e fluxos de exportacao DJI."),
-                    ("Governanca", "Definir perfis de acesso, politica de retencao e termos de uso."),
+                    ("Governanca", "Formalizar politicas de uso, privacidade, retencao e responsabilidade tecnica."),
                 ],
                 style,
             ),
@@ -479,7 +480,7 @@ def build_pdf():
             ),
             Spacer(1, 18),
             p("Contato sugerido: Erivaldo Xavier - AtestoAero", style["Small"]),
-            p("Dominio sugerido: atestoaero.com.br", style["Small"]),
+            p("Demo publica: https://atestoaero.tech", style["Small"]),
         ]
     )
 
