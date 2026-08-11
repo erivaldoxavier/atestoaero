@@ -17,7 +17,7 @@
         <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/certificate.pdf">PDF</a>
         {% endif %}
         <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/">Portal publico</a>
-        <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Pacote JSON</a>
+        <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white" href="/flights/{{ flight.verification_id }}/regulatory-package.zip">Pacote regulatório ZIP</a>
       </div>
     </div>
   </div>
@@ -308,7 +308,8 @@
       <h2 class="font-semibold">Pacote regulatorio</h2>
       <dl class="mt-4 space-y-3 text-sm">
         <div><dt class="text-slate-500">Schema</dt><dd class="font-mono text-xs">{{ schema_version }}</dd></div>
-        <div><dt class="text-slate-500">JSON</dt><dd><a class="text-emerald-800 underline" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Baixar pacote completo</a></dd></div>
+        <div><dt class="text-slate-500">Pacote ZIP</dt><dd><a class="text-emerald-800 underline" href="/flights/{{ flight.verification_id }}/regulatory-package.zip">Baixar pacote completo</a></dd></div>
+        <div><dt class="text-slate-500">JSON técnico</dt><dd><a class="text-slate-600 underline" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Exportar JSON técnico</a></dd></div>
         <div><dt class="text-slate-500">Ultimo hash da auditoria</dt><dd class="break-all font-mono text-xs">{{ audit_chain.last_hash|default:"-" }}</dd></div>
       </dl>
     </div>

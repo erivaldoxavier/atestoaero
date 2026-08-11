@@ -206,6 +206,7 @@ class Command(BaseCommand):
             ("Portal publico", reverse("verify", args=[verification_id])),
             ("PDF publico do certificado", reverse("certificate_pdf", args=[verification_id])),
             ("Pacote regulatorio JSON", reverse("regulatory_report", args=[verification_id])),
+            ("Pacote regulatorio ZIP", reverse("regulatory_package", args=[verification_id])),
         ]
         for label, url in pages:
             response = client.get(url)
@@ -220,6 +221,11 @@ class Command(BaseCommand):
         report_response = client.get(reverse("regulatory_report", args=[verification_id]))
         self._assert("Content-Type JSON regulatorio", "application/json" in report_response.get("Content-Type", ""), report_response.get("Content-Type", ""))
         self._assert("Download JSON regulatorio", "attachment;" in report_response.get("Content-Disposition", ""), report_response.get("Content-Disposition", ""))
+
+        package_response = client.get(reverse("regulatory_package", args=[verification_id]))
+        self._assert("Content-Type ZIP regulatorio", "application/zip" in package_response.get("Content-Type", ""), package_response.get("Content-Type", ""))
+        self._assert("Download ZIP regulatorio", "attachment;" in package_response.get("Content-Disposition", ""), package_response.get("Content-Disposition", ""))
+        self._assert("Arquivo ZIP regulatorio", package_response.content.startswith(b"PK"), str(package_response.content[:4]))
 
         consultation_response = client.post(
             reverse("public_consultation"),

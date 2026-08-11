@@ -128,6 +128,7 @@ class Command(BaseCommand):
             ("Detalhe do voo", reverse("flight_detail", args=[verification_id]), "Assinatura digital PAdES"),
             ("Dossiê regulatório", reverse("flight_dossier", args=[verification_id]), "Dossie"),
             ("Pacote JSON", reverse("regulatory_report", args=[verification_id]), "signature_evidence_label"),
+            ("Pacote ZIP", reverse("regulatory_package", args=[verification_id]), ""),
         ]
         public_pages = [
             ("Consulta pública", reverse("public_consultation"), "Consulta"),
@@ -141,6 +142,7 @@ class Command(BaseCommand):
 
         self._check_pdf(public_client, "PDF público do atestado", reverse("certificate_pdf", args=[verification_id]))
         self._check_pdf(private_client, "PDF do dossiê", reverse("flight_dossier_pdf", args=[verification_id]))
+        self._check_zip(private_client, "Pacote ZIP regulatório", reverse("regulatory_package", args=[verification_id]))
 
     def _check_page(self, client, label, url, expected):
         response = client.get(url)
@@ -158,6 +160,15 @@ class Command(BaseCommand):
         content_type = response.get("Content-Type", "")
         content = self._response_body(response)
         if response.status_code == 200 and "application/pdf" in content_type and content.startswith(b"%PDF"):
+            self.ok(label, f"{len(content)} bytes")
+            return
+        self.fail(label, f"HTTP {response.status_code}; {content_type}")
+
+    def _check_zip(self, client, label, url):
+        response = client.get(url)
+        content_type = response.get("Content-Type", "")
+        content = self._response_body(response)
+        if response.status_code == 200 and "application/zip" in content_type and content.startswith(b"PK"):
             self.ok(label, f"{len(content)} bytes")
             return
         self.fail(label, f"HTTP {response.status_code}; {content_type}")

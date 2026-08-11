@@ -23,6 +23,7 @@ urlpatterns = [
     path("flights/<str:verification_id>/dossier.pdf", views.flight_dossier_pdf, name="flight_dossier_pdf"),
     path("flights/<str:verification_id>/status/", views.flight_processing_status, name="flight_processing_status"),
     path("flights/<str:verification_id>/regulatory-report.json", views.regulatory_report, name="regulatory_report"),
+    path("flights/<str:verification_id>/regulatory-package.zip", views.regulatory_package, name="regulatory_package"),
     path("verify/<str:verification_id>/", views.verify, name="verify"),
     path("verify/<str:verification_id>/certificate.pdf", views.certificate_pdf, name="certificate_pdf"),
 ]

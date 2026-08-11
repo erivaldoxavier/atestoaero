@@ -1,7 +1,9 @@
 from datetime import timedelta
+import io
 import json
 import re
 import uuid
+import zipfile
 
 from django.contrib.auth.decorators import login_required
 from django.core.serializers.json import DjangoJSONEncoder
@@ -397,3 +399,42 @@ def regulatory_report(request, verification_id):
     )
     response["Content-Disposition"] = f'attachment; filename="atestoaero-{flight_log.verification_id}.json"'
     return response
+
+
+@login_required
+def regulatory_package(request, verification_id):
+    visible = _visible_flights(request.user)
+    flight_log = get_object_or_404(
+        visible.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
+            "document_evidence", "telemetry_points"
+        ),
+        verification_id=verification_id,
+    )
+    payload = regulatory_report_payload(flight_log)
+    json_bytes = json.dumps(payload, cls=DjangoJSONEncoder, indent=2, ensure_ascii=False).encode("utf-8")
+    readme = _regulatory_package_readme(flight_log).encode("utf-8")
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("LEIA-ME.txt", readme)
+        archive.writestr(f"relatorio-regulatorio-{flight_log.verification_id}.json", json_bytes)
+    buffer.seek(0)
+    response = HttpResponse(buffer.getvalue(), content_type="application/zip")
+    response["Content-Disposition"] = f'attachment; filename="pacote-regulatorio-atestoaero-{flight_log.verification_id}.zip"'
+    return response
+
+
+def _regulatory_package_readme(flight_log):
+    return (
+        "Pacote Regulatório AtestoAero\n"
+        "=============================\n\n"
+        f"Código de verificação: {flight_log.verification_id}\n"
+        f"Operador: {flight_log.operator_name}\n"
+        f"Fazenda/talhão: {flight_log.farm_name} / {flight_log.field_name or '-'}\n"
+        f"Produto: {flight_log.pesticide_label.name}\n"
+        f"Drone: {flight_log.drone.model} - {flight_log.drone.serial_number}\n\n"
+        "Conteúdo do pacote:\n"
+        "- LEIA-ME.txt: resumo executivo deste pacote.\n"
+        "- relatorio-regulatorio-<codigo>.json: pacote técnico completo com voo, telemetria, matriz regulatória, hashes, assinatura e auditoria.\n\n"
+        "Observação:\n"
+        "Este pacote organiza evidências para auditoria e apresentação institucional. Ele não substitui licenças, autorizações, homologações ou validações formais exigidas pelos órgãos competentes.\n"
+    )
