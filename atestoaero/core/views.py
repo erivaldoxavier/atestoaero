@@ -20,6 +20,7 @@ from .services import (
     enqueue_flight_log_processing,
     geographic_evidence,
     institutional_dossier_pdf_bytes,
+    regulatory_compliance_matrix,
 )
 
 
@@ -217,6 +218,13 @@ def verify(request, verification_id):
     certificate = getattr(flight_log, "certificate", None)
     integrity = certificate_integrity(certificate) if certificate else None
     geo = geographic_evidence(flight_log)
+    document_evidence = list(flight_log.document_evidence.all())
+    regulatory_matrix = regulatory_compliance_matrix(
+        flight_log,
+        document_evidence=document_evidence,
+        geo=geo,
+        certificate=certificate,
+    )
     return render(
         request,
         "core/verify.html",
@@ -228,7 +236,8 @@ def verify(request, verification_id):
             "verification_url": _verification_url_for_request(request, flight_log),
             "geo": geo,
             "map_points": geo["map_points"],
-            "document_evidence": flight_log.document_evidence.all(),
+            "document_evidence": document_evidence,
+            "regulatory_matrix": regulatory_matrix,
         },
     )
 
@@ -256,6 +265,13 @@ def flight_detail(request, verification_id):
         verification_id=verification_id,
     )
     geo = geographic_evidence(flight_log)
+    document_evidence = list(flight_log.document_evidence.all())
+    regulatory_matrix = regulatory_compliance_matrix(
+        flight_log,
+        document_evidence=document_evidence,
+        geo=geo,
+        certificate=getattr(flight_log, "certificate", None),
+    )
     return render(
         request,
         "core/detail.html",
@@ -263,7 +279,8 @@ def flight_detail(request, verification_id):
             "flight": flight_log,
             "geo": geo,
             "map_points": geo["map_points"],
-            "document_evidence": flight_log.document_evidence.all(),
+            "document_evidence": document_evidence,
+            "regulatory_matrix": regulatory_matrix,
         },
     )
 
@@ -286,6 +303,12 @@ def flight_dossier(request, verification_id):
     document_evidence = list(flight_log.document_evidence.all())
     aviation_compliance = aviation_compliance_ica_100_40(
         flight_log, document_evidence=document_evidence, geo=geo
+    )
+    regulatory_matrix = regulatory_compliance_matrix(
+        flight_log,
+        document_evidence=document_evidence,
+        geo=geo,
+        certificate=certificate,
     )
     document_totals = {
         "total": len(document_evidence),
@@ -322,6 +345,7 @@ def flight_dossier(request, verification_id):
             "audit_events": audit_events,
             "audit_chain": validate_audit_chain(),
             "aviation_compliance": aviation_compliance,
+            "regulatory_matrix": regulatory_matrix,
             "schema_version": REGULATORY_SCHEMA_VERSION,
             "dossier_status": dossier_status,
             "dossier_label": dossier_label,

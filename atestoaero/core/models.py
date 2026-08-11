@@ -341,8 +341,12 @@ class OperatorDocument(models.Model):
         ("cafir", "CAFir / Imóvel rural"),
         ("insurance", "Seguro"),
         ("anac_license", "Habilitação ANAC"),
+        ("sipeagro_registration", "Registro MAPA / SIPEAGRO"),
+        ("sarpas_authorization", "Autorização DECEA / SARPAS"),
+        ("anatel_homologation", "Homologação ANATEL"),
         ("operator_certificate", "Certificado do operador"),
         ("drone_registration", "Registro do drone"),
+        ("technical_responsibility", "Responsabilidade técnica"),
         ("other", "Outro"),
     ]
 

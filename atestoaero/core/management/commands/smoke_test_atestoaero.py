@@ -180,7 +180,7 @@ class Command(BaseCommand):
         self._assert("Processamento do voo", self.created_flight.status == "processed", self.created_flight.status)
         self._assert("Semaforo de conformidade", self.created_flight.conformity_status in {"green", "yellow", "red"}, self.created_flight.conformity_status)
         self._assert("Pontos de telemetria", self.created_flight.telemetry_points.count() > 0, str(self.created_flight.telemetry_points.count()))
-        self._assert("Evidencia documental congelada", self.created_flight.document_evidence.count() >= 4, str(self.created_flight.document_evidence.count()))
+        self._assert("Evidencia documental congelada", self.created_flight.document_evidence.count() >= 9, str(self.created_flight.document_evidence.count()))
         risk_prediction = getattr(self.created_flight, "drift_risk", None)
         self._assert("Predicao IA de deriva", bool(risk_prediction), "")
         if risk_prediction:
@@ -249,6 +249,11 @@ class Command(BaseCommand):
         aviation_record = payload.get("aviation_compliance_ica_100_40", {})
         self._assert("Relatorio possui ICA 100-40", aviation_record.get("reference", {}).get("code") == "ICA 100-40", str(aviation_record))
         self._assert("ICA 100-40 possui evidencias", bool(aviation_record.get("items")), "")
+        regulatory_matrix = payload.get("regulatory_compliance_matrix", {})
+        self._assert("Relatorio possui matriz regulatoria", regulatory_matrix.get("schema_version") == "2026-08-10.v1-regulatory-matrix", str(regulatory_matrix))
+        matrix_sections = {section.get("key") for section in regulatory_matrix.get("sections", [])}
+        for key in ["mapa_298", "anac", "decea", "anatel", "agrofit_bula", "icp_brasil", "lgpd_auditoria"]:
+            self._assert(f"Matriz possui {key}", key in matrix_sections, str(matrix_sections))
 
         chain = validate_audit_chain()
         self._assert("Cadeia de auditoria valida", chain.get("is_valid"), chain.get("message", ""))

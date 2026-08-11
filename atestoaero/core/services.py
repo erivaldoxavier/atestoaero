@@ -44,6 +44,46 @@ ICA_100_40_REFERENCE = {
     "source_url": "https://publicacoes.decea.mil.br/publicacao/ica-100-40",
 }
 
+REGULATORY_REFERENCES = {
+    "mapa_298": {
+        "code": "Portaria MAPA 298/2021",
+        "title": "Operacao de aeronaves remotamente pilotadas destinadas a aplicacao agricola",
+        "authority": "MAPA",
+        "source_url": "https://www.in.gov.br/en/web/dou/-/portaria-mapa-n-298-de-22-de-setembro-de-2021-347039095",
+    },
+    "anac_rbac_e94": {
+        "code": "RBAC-E 94",
+        "title": "Regras gerais para aeronaves nao tripuladas de uso civil",
+        "authority": "ANAC",
+        "source_url": "https://www.gov.br/anac/pt-br/assuntos/drones",
+    },
+    "decea_ica_100_40": ICA_100_40_REFERENCE,
+    "anatel_homologation": {
+        "code": "Homologacao ANATEL",
+        "title": "Homologacao de produtos de telecomunicacoes e radiocomunicacao",
+        "authority": "ANATEL",
+        "source_url": "https://www.gov.br/pt-br/servicos/homologar-produtos-de-telecomunicacoes-anatel",
+    },
+    "agrofit": {
+        "code": "AGROFIT / Bula oficial",
+        "title": "Cadastro e restricoes oficiais de defensivos agricolas",
+        "authority": "MAPA / ANVISA / IBAMA",
+        "source_url": "https://agrofit.agricultura.gov.br/agrofit_cons/principal_agrofit_cons",
+    },
+    "icp_brasil": {
+        "code": "PAdES / ICP-Brasil",
+        "title": "Assinatura digital e carimbo de evidencias do PDF",
+        "authority": "ITI / Autoridade Certificadora",
+        "source_url": "https://www.gov.br/iti/pt-br",
+    },
+    "lgpd": {
+        "code": "LGPD",
+        "title": "Minimizacao, finalidade e trilha de tratamento de dados operacionais",
+        "authority": "ANPD",
+        "source_url": "https://www.gov.br/anpd/pt-br",
+    },
+}
+
 
 ALIASES = {
     "timestamp": [
@@ -191,6 +231,12 @@ def process_flight_log(flight_log):
                 "points": len(rows),
                 "original_sha256": flight_log.original_sha256,
                 "operation_record": operation_record_payload(flight_log),
+                "regulatory_matrix": regulatory_compliance_matrix(
+                    flight_log,
+                    document_evidence=document_evidence,
+                    geo=geographic_evidence(flight_log),
+                    certificate=cert,
+                ),
                 "compliance": check.status,
                 "drift_risk": drift_risk_payload(risk_prediction),
                 "document_evidence": _document_evidence_payload(document_evidence),
@@ -705,7 +751,17 @@ def _decimal_value(value):
         return None
 
 
-REQUIRED_DOCUMENT_TYPES = ["cafir", "insurance", "anac_license", "drone_registration"]
+REQUIRED_DOCUMENT_TYPES = [
+    "cafir",
+    "insurance",
+    "anac_license",
+    "drone_registration",
+    "sipeagro_registration",
+    "sarpas_authorization",
+    "anatel_homologation",
+    "operator_certificate",
+    "technical_responsibility",
+]
 
 
 def snapshot_operator_documents(flight_log):
@@ -856,6 +912,12 @@ def institutional_dossier_pdf_bytes(flight_log, verification_url=None):
     audit_chain = validate_audit_chain()
     verification_url = verification_url or certificate_verification_url(flight_log)
     aviation_compliance = aviation_compliance_ica_100_40(flight_log, document_evidence=document_evidence, geo=geo)
+    regulatory_matrix = regulatory_compliance_matrix(
+        flight_log,
+        document_evidence=document_evidence,
+        geo=geo,
+        certificate=certificate,
+    )
     drift_risk = getattr(flight_log, "drift_risk", None)
 
     document_totals = _document_evidence_totals(document_evidence)
@@ -887,6 +949,7 @@ def institutional_dossier_pdf_bytes(flight_log, verification_url=None):
             [
                 ["Status do dossiê", dossier_label],
                 ["Conformidade de deriva", flight_log.get_conformity_status_display()],
+                ["Matriz regulatória", regulatory_matrix["label"]],
                 ["IA preditiva de deriva", _drift_risk_label(drift_risk)],
                 ["Conformidade aeronáutica", aviation_compliance["label"]],
                 ["Integridade do atestado", _integrity_label(integrity)],
@@ -932,6 +995,15 @@ def institutional_dossier_pdf_bytes(flight_log, verification_url=None):
             [125, 350],
             styles,
         ),
+        Spacer(1, 10),
+        _section_title("Matriz Regulatória Oficial", styles),
+        Paragraph(
+            "Leitura executiva das normas e evidências associadas ao voo. O status indica a evidência registrada "
+            "no AtestoAero e os pontos que exigem documento externo ou validação manual pelo operador.",
+            styles["Body"],
+        ),
+        Spacer(1, 6),
+        _regulatory_matrix_table(regulatory_matrix, styles),
         Spacer(1, 10),
         _section_title("AtestoAero AI Risk - Predição de Deriva", styles),
         Paragraph(
@@ -1141,6 +1213,333 @@ def aviation_compliance_ica_100_40(flight_log, *, document_evidence=None, geo=No
     }
 
 
+def regulatory_compliance_matrix(flight_log, *, document_evidence=None, geo=None, certificate=None):
+    document_evidence = list(document_evidence) if document_evidence is not None else list(flight_log.document_evidence.all())
+    geo = geo or geographic_evidence(flight_log)
+    certificate = certificate if certificate is not None else getattr(flight_log, "certificate", None)
+    label = flight_log.pesticide_label
+    audit_count = AuditEvent.objects.filter(object_type="FlightLog", object_id=str(flight_log.pk)).count()
+
+    sections = [
+        _regulatory_section(
+            "mapa_298",
+            "MAPA - Portaria 298/2021",
+            REGULATORY_REFERENCES["mapa_298"],
+            [
+                _regulatory_item(
+                    "Registro completo da operação",
+                    "Data/hora, coordenadas, cultura, área, tipo de aplicação, produto, dose, altura, clima, ARP e bico.",
+                    "ok" if _mapa_operation_record_complete(flight_log, geo) else "attention",
+                    "Campos essenciais capturados no upload e no processamento." if _mapa_operation_record_complete(flight_log, geo) else "Há campos operacionais pendentes no registro do voo.",
+                    action="Conferir formulário de upload e telemetria antes da emissão definitiva.",
+                ),
+                _document_regulatory_item(
+                    document_evidence,
+                    "sipeagro_registration",
+                    "Registro MAPA/SIPEAGRO do operador",
+                    "Evidência documental de regularidade do prestador para aplicação agrícola.",
+                    action="Cadastrar o comprovante MAPA/SIPEAGRO do operador ou empresa.",
+                ),
+                _document_regulatory_item(
+                    document_evidence,
+                    "operator_certificate",
+                    "Capacitação/certificado do aplicador",
+                    "Evidência de capacitação aplicável à operação agrícola com ARP.",
+                    action="Anexar certificado de curso/capacitação exigível ao operador.",
+                ),
+                _document_regulatory_item(
+                    document_evidence,
+                    "technical_responsibility",
+                    "Responsabilidade técnica",
+                    "Evidência de responsável técnico quando aplicável ao piloto ou contrato.",
+                    action="Anexar ART, TRT, receituário ou documento técnico correspondente quando aplicável.",
+                ),
+            ],
+        ),
+        _regulatory_section(
+            "anac",
+            "ANAC - RBAC-E 94",
+            REGULATORY_REFERENCES["anac_rbac_e94"],
+            [
+                _regulatory_item(
+                    "Identificação ANAC da aeronave",
+                    "Registro aeronáutico informado no cadastro do drone usado no voo.",
+                    "ok" if flight_log.drone.anac_registration else "missing",
+                    flight_log.drone.anac_registration or "Registro ANAC não informado.",
+                    action="Cadastrar identificação/registro ANAC do equipamento.",
+                ),
+                _document_regulatory_item(
+                    document_evidence,
+                    "anac_license",
+                    "Habilitação/licença do operador",
+                    "Documento do operador usado como evidência de regularidade aeronáutica.",
+                    action="Cadastrar licença, habilitação ou comprovante operacional do piloto.",
+                ),
+                _document_regulatory_item(
+                    document_evidence,
+                    "drone_registration",
+                    "Registro documental do drone",
+                    "Anexo que comprova vínculo do equipamento usado na operação.",
+                    action="Cadastrar documento de registro, nota, matrícula ou comprovante do drone.",
+                ),
+            ],
+        ),
+        _regulatory_section(
+            "decea",
+            "DECEA - ICA 100-40 / SARPAS",
+            REGULATORY_REFERENCES["decea_ica_100_40"],
+            [
+                _regulatory_item(
+                    "Trilha temporal e geográfica",
+                    "Período do voo e coordenadas registradas para apoiar avaliação de acesso ao espaço aéreo.",
+                    "ok" if geo.get("point_count") and geo.get("started_at") and geo.get("finished_at") else "attention",
+                    _period_label(geo) if geo.get("point_count") else "Telemetria geográfica insuficiente.",
+                    action="Importar log com coordenadas e timestamps íntegros.",
+                ),
+                _document_regulatory_item(
+                    document_evidence,
+                    "sarpas_authorization",
+                    "Autorização DECEA/SARPAS",
+                    "Evidência de autorização, solicitação ou dispensa operacional de acesso ao espaço aéreo.",
+                    action="Anexar autorização/SARPAS ou justificativa de dispensa validada pelo operador.",
+                    manual_status="manual_required",
+                ),
+            ],
+        ),
+        _regulatory_section(
+            "anatel",
+            "ANATEL - Homologação do equipamento",
+            REGULATORY_REFERENCES["anatel_homologation"],
+            [
+                _document_regulatory_item(
+                    document_evidence,
+                    "anatel_homologation",
+                    "Homologação ANATEL",
+                    "Comprovação de homologação dos equipamentos de radiocomunicação usados na operação.",
+                    action="Cadastrar certificado/homologação ANATEL do drone, controle ou módulo de comunicação.",
+                )
+            ],
+        ),
+        _regulatory_section(
+            "agrofit_bula",
+            "AGROFIT / Bula - MAPA, ANVISA e IBAMA",
+            REGULATORY_REFERENCES["agrofit"],
+            [
+                _regulatory_item(
+                    "Registro oficial do produto",
+                    "Número de registro, cultura e fonte da bula associados ao produto comercial.",
+                    "ok" if label.registration_number and label.source_url else "attention",
+                    f"Registro {label.registration_number or '-'}; fonte {label.source_url or label.source_system or '-'}",
+                    action="Revisar contra AGROFIT/bula oficial antes de uso jurídico.",
+                ),
+                _regulatory_item(
+                    "Limites agronômicos aplicados",
+                    "Dose, vento, temperatura, umidade e distância ambiental usados pelo motor de conformidade.",
+                    "ok" if _label_rules_complete(label) else "attention",
+                    _label_rules_evidence(label),
+                    action="Completar campos da bula oficial para produto, cultura e modalidade de aplicação.",
+                ),
+                _regulatory_item(
+                    "Revisão manual da bula",
+                    "Status interno de conferência humana da fonte oficial.",
+                    "ok" if label.manual_review_status == "approved" else "manual_required",
+                    label.get_manual_review_status_display(),
+                    action="Aprovar manualmente a bula contra a fonte oficial antes do uso produtivo.",
+                ),
+            ],
+        ),
+        _regulatory_section(
+            "icp_brasil",
+            "ICP-Brasil / Assinatura PAdES",
+            REGULATORY_REFERENCES["icp_brasil"],
+            [_certificate_regulatory_item(certificate)],
+        ),
+        _regulatory_section(
+            "lgpd_auditoria",
+            "LGPD, auditoria e cadeia de custódia",
+            REGULATORY_REFERENCES["lgpd"],
+            [
+                _regulatory_item(
+                    "Hash e trilha de auditoria",
+                    "Registro imutável do processamento, hashes e evidências do atestado.",
+                    "ok" if audit_count else "attention",
+                    f"{audit_count} evento(s) vinculados ao voo.",
+                    action="Manter backup, cadeia de hashes e logs de acesso para auditoria.",
+                ),
+                _regulatory_item(
+                    "Consulta pública minimizada",
+                    "Portal público por QR code expõe somente evidências necessárias para verificação.",
+                    "ok",
+                    certificate_verification_url(flight_log),
+                    action="Publicar política de privacidade e termos antes de piloto com dados reais.",
+                ),
+            ],
+        ),
+    ]
+
+    section_statuses = [section["overall_status"] for section in sections]
+    if any(status in {"requires_attention", "failed"} for status in section_statuses):
+        overall_status = "requires_attention"
+        label_text = "Requer evidências complementares"
+    elif any(status in {"attention", "manual_required"} for status in section_statuses):
+        overall_status = "attention"
+        label_text = "Com validação manual"
+    else:
+        overall_status = "ready"
+        label_text = "Evidências regulatórias organizadas"
+
+    return {
+        "schema_version": "2026-08-10.v1-regulatory-matrix",
+        "overall_status": overall_status,
+        "label": label_text,
+        "sections": sections,
+        "disclaimer": (
+            "A matriz organiza evidências para auditoria. Ela não substitui licenças, autorizações, homologações "
+            "ou validações formais exigidas por ANAC, DECEA, ANATEL, MAPA, ANVISA, IBAMA ou demais órgãos."
+        ),
+    }
+
+
+def _regulatory_section(key, title, reference, items):
+    statuses = [item["status"] for item in items]
+    if any(status in {"expired", "missing", "failed"} for status in statuses):
+        overall_status = "requires_attention"
+        label = "Requer evidência"
+    elif any(status in {"attention", "manual_required", "expiring", "unknown", "pending"} for status in statuses):
+        overall_status = "attention"
+        label = "Com ressalvas"
+    else:
+        overall_status = "ready"
+        label = "Evidências registradas"
+    return {
+        "key": key,
+        "title": title,
+        "reference": reference,
+        "overall_status": overall_status,
+        "label": label,
+        "items": items,
+    }
+
+
+def _regulatory_item(name, description, status, evidence, *, action="", required=True):
+    return {
+        "name": name,
+        "description": description,
+        "status": status,
+        "status_label": _regulatory_status_label(status),
+        "evidence": evidence,
+        "action": action,
+        "required": required,
+    }
+
+
+def _document_regulatory_item(document_evidence, document_type, name, description, *, action="", manual_status=None):
+    item = next((doc for doc in document_evidence if doc.document_type == document_type), None)
+    if not item:
+        status = manual_status or "missing"
+        return _regulatory_item(name, description, status, "Documento não capturado no dossiê.", action=action)
+    evidence = (
+        f"{item.title}; identificador: {item.identifier or '-'}; emissor: {item.issuer or '-'}; "
+        f"vencimento: {item.expires_at.strftime('%d/%m/%Y') if item.expires_at else '-'}"
+    )
+    return _regulatory_item(name, description, item.status, evidence, action=action)
+
+
+def _certificate_regulatory_item(certificate):
+    if not certificate:
+        return _regulatory_item(
+            "PDF assinado PAdES/ICP-Brasil",
+            "Assinatura digital do atestado e hash do PDF emitido.",
+            "missing",
+            "Atestado ainda não emitido.",
+            action="Gerar certificado do voo e assinar o PDF.",
+        )
+    if certificate.signature_status == "failed":
+        return _regulatory_item(
+            "PDF assinado PAdES/ICP-Brasil",
+            "Assinatura digital do atestado e hash do PDF emitido.",
+            "failed",
+            certificate.signature_error or "Falha registrada na assinatura.",
+            action="Reprocessar após corrigir credenciais, certificado ou endpoint do provedor.",
+        )
+    if certificate.signature_provider == "stub-icp-brasil":
+        return _regulatory_item(
+            "PDF assinado PAdES/ICP-Brasil",
+            "Assinatura digital do atestado e hash do PDF emitido.",
+            "attention",
+            f"{certificate.signature_evidence_label}; hash PDF {certificate.pdf_sha256 or '-'}",
+            action="Substituir stub por assinatura Bry/Soluti ICP-Brasil em produção.",
+        )
+    return _regulatory_item(
+        "PDF assinado PAdES/ICP-Brasil",
+        "Assinatura digital do atestado e hash do PDF emitido.",
+        "ok" if certificate.signature_status == "signed" else "pending",
+        f"{certificate.signature_evidence_label}; protocolo {certificate.signature_operation_id or '-'}; hash PDF {certificate.pdf_sha256 or '-'}",
+        action="Validar assinatura no provedor e manter evidências no dossiê.",
+    )
+
+
+def _regulatory_status_label(status):
+    return {
+        "ok": "Conforme por evidência",
+        "valid": "Documento válido",
+        "expiring": "Vence em breve",
+        "expired": "Vencido",
+        "unknown": "Sem vencimento informado",
+        "missing": "Ausente",
+        "attention": "Atenção",
+        "manual_required": "Validação manual",
+        "pending": "Pendente",
+        "failed": "Falhou",
+        "not_applicable": "Não aplicável",
+    }.get(status, status)
+
+
+def _mapa_operation_record_complete(flight_log, geo):
+    required_values = [
+        geo.get("started_at"),
+        geo.get("finished_at"),
+        geo.get("start"),
+        geo.get("end"),
+        flight_log.crop or flight_log.pesticide_label.crop,
+        flight_log.treated_area_ha,
+        flight_log.activity_type,
+        flight_log.application_type,
+        flight_log.pesticide_label.name,
+        flight_log.applied_dose,
+        flight_log.flight_height_m,
+        flight_log.wind_speed_kmh,
+        flight_log.temperature_c,
+        flight_log.relative_humidity_pct,
+        flight_log.drone.serial_number,
+        flight_log.nozzle_model,
+    ]
+    return all(value not in [None, ""] for value in required_values)
+
+
+def _label_rules_complete(label):
+    required_values = [
+        label.dose_min,
+        label.dose_unit,
+        label.min_wind_speed_kmh,
+        label.max_wind_speed_kmh,
+        label.max_temperature_c,
+        label.min_relative_humidity_pct,
+        label.water_body_buffer_m,
+    ]
+    return all(value not in [None, ""] for value in required_values)
+
+
+def _label_rules_evidence(label):
+    return (
+        f"dose {_dose_expected_label(label)}; vento {_value_or_dash(label.min_wind_speed_kmh)}-"
+        f"{_value_or_dash(label.max_wind_speed_kmh)} km/h; temperatura <= "
+        f"{_value_or_dash(label.max_temperature_c)} C; umidade >= "
+        f"{_value_or_dash(label.min_relative_humidity_pct)}%; corpo d'agua >= "
+        f"{_value_or_dash(label.water_body_buffer_m)} m"
+    )
+
+
 def _aviation_item(name, description, status, evidence, *, required=False):
     return {
         "name": name,
@@ -1161,6 +1560,16 @@ def _document_aviation_item(document_evidence, document_type, name, description)
 
 
 def _manual_authorization_item(document_evidence):
+    typed_item = next((doc for doc in document_evidence if doc.document_type == "sarpas_authorization"), None)
+    if typed_item:
+        evidence = f"{typed_item.title}; emissor: {typed_item.issuer or '-'}; identificador: {typed_item.identifier or '-'}"
+        return _aviation_item(
+            "Autorização operacional / acesso ao espaço aéreo",
+            "Evidência de autorização, solicitação ou dispensa operacional relacionada ao acesso ao espaço aéreo.",
+            typed_item.status,
+            evidence,
+            required=True,
+        )
     markers = ("sarpas", "decea", "autorizacao", "autorização", "espaco aereo", "espaço aéreo")
     item = next(
         (
@@ -1811,6 +2220,16 @@ def _aviation_compliance_table(aviation_compliance, styles):
         ]
     )
     return _styled_table(rows, [130, 95, 240], styles, header=True)
+
+
+def _regulatory_matrix_table(regulatory_matrix, styles):
+    rows = [["Órgão/norma", "Status", "Principais evidências"]]
+    for section in regulatory_matrix.get("sections", []):
+        evidences = []
+        for item in section.get("items", [])[:3]:
+            evidences.append(f"{item['name']}: {item['status_label']}")
+        rows.append([section["title"], section["label"], "; ".join(evidences)])
+    return _styled_table(rows, [132, 78, 255], styles, header=True)
 
 
 def _drift_risk_table(prediction, styles):

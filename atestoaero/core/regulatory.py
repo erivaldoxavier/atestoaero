@@ -11,10 +11,11 @@ from .services import (
     geographic_evidence,
     operation_record_payload,
     pesticide_label_payload,
+    regulatory_compliance_matrix,
 )
 
 
-REGULATORY_SCHEMA_VERSION = "2026-07-20.v4-mapa-298-ica-100-40-ai-risk"
+REGULATORY_SCHEMA_VERSION = "2026-08-10.v5-matriz-regulatoria-oficial"
 
 
 def audit_event_hash(event):
@@ -125,6 +126,12 @@ def regulatory_report_payload(flight_log):
             flight_log,
             document_evidence=list(flight_log.document_evidence.all()),
             geo=geo,
+        ),
+        "regulatory_compliance_matrix": regulatory_compliance_matrix(
+            flight_log,
+            document_evidence=list(flight_log.document_evidence.all()),
+            geo=geo,
+            certificate=certificate,
         ),
         "drift_risk_prediction": drift_risk_payload(getattr(flight_log, "drift_risk", None)),
         "drone": {

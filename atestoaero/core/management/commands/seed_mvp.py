@@ -1,7 +1,9 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from django.utils import timezone
+from datetime import timedelta
 
-from atestoaero.core.models import Drone, PesticideLabel
+from atestoaero.core.models import Drone, OperatorDocument, PesticideLabel
 
 
 LABELS = [
@@ -70,6 +72,18 @@ LABEL_DETAILS = {
     },
 }
 
+DEMO_DOCUMENTS = [
+    ("cafir", "CAFir demonstrativo - Fazenda Cristalina", "CAFIR-DEMO-001", "Receita Federal"),
+    ("insurance", "Seguro operacional demonstrativo", "SEG-DEMO-2026", "Seguradora Demo"),
+    ("anac_license", "Habilitação ANAC demonstrativa", "ANAC-PILOTO-DEMO", "ANAC"),
+    ("drone_registration", "Registro demonstrativo DJI Agras T40", "ANAC-DEMO", "ANAC"),
+    ("sipeagro_registration", "Registro MAPA/SIPEAGRO demonstrativo", "SIPEAGRO-DEMO", "MAPA"),
+    ("sarpas_authorization", "Autorização DECEA/SARPAS demonstrativa", "SARPAS-DEMO", "DECEA"),
+    ("anatel_homologation", "Homologação ANATEL demonstrativa", "ANATEL-DEMO", "ANATEL"),
+    ("operator_certificate", "Capacitação de aplicador aeroagrícola ARP", "CURSO-DEMO-ARP", "Entidade credenciada demo"),
+    ("technical_responsibility", "Responsabilidade técnica demonstrativa", "RT-DEMO-001", "Responsável técnico demo"),
+]
+
 
 class Command(BaseCommand):
     help = "Seed initial drones and soybean labels for the AtestoAero MVP."
@@ -115,5 +129,19 @@ class Command(BaseCommand):
                 name=name,
                 crop="soja",
                 defaults=defaults,
+            )
+        today = timezone.localdate()
+        for document_type, title, identifier, issuer in DEMO_DOCUMENTS:
+            OperatorDocument.objects.update_or_create(
+                owner=user,
+                document_type=document_type,
+                identifier=identifier,
+                defaults={
+                    "title": title,
+                    "issuer": issuer,
+                    "issued_at": today - timedelta(days=30),
+                    "expires_at": today + timedelta(days=365),
+                    "notes": "Documento demonstrativo criado pelo seed MVP para apresentações institucionais.",
+                },
             )
         self.stdout.write(self.style.SUCCESS("Seed MVP concluido. Login demo@atestoaero.com.br / Atesto@2026"))
