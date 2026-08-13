@@ -8,6 +8,8 @@ Esta pasta concentra o material para apresentacao comercial, piloto fundador e r
 - `pitch-3-minutos.md`: roteiro curto para abertura de reuniao.
 - `roteiro-reuniao-piloto.md`: passo a passo de demonstracao.
 - `proposta-piloto-fundador.md`: modelo de proposta para primeiro parceiro.
+- `matriz-posicionamento-competitivo.md`: leitura de mercado e diferenciação frente a plataformas de gestão, telemetria e relatórios.
+- `pagina-comercial-curta.md`: texto base para landing page, one-page PDF ou abordagem comercial curta.
 
 ## Demo publica
 
