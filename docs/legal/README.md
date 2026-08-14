@@ -10,6 +10,7 @@ Importante: estes documentos nao substituem revisao juridica. Antes de usar com 
 - `termos-de-uso-piloto.md`: regras basicas de uso da plataforma durante piloto/MVP.
 - `responsabilidade-tecnica.md`: limites de responsabilidade, validacao operacional e papel do Atesto Aero.
 - `lgpd-checklist-piloto.md`: checklist pratico antes de receber dados reais.
+- `termo-piloto-dados-reais.md`: minuta especifica para autorizar e delimitar piloto com logs, documentos e dados reais.
 - `contrato-prestacao-servicos-saas-piloto.md`: minuta contratual para piloto tecnico, assinatura SaaS e primeiros clientes.
 
 ## Fontes orientativas
