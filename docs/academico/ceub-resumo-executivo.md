@@ -1,6 +1,6 @@
 # AtestoAero - Resumo executivo para CEUB Administracao
 
-## Mensagem central
+## Mensagem
 
 Voce ja faz a aplicacao. O AtestoAero transforma essa aplicacao em prova.
 

@@ -193,7 +193,7 @@ def cover(styles):
         [
             [
                 p("AtestoAero", styles["title"]),
-                p("Kit institucional para reuniao com CEUB Administracao", styles["subtitle"]),
+                p("CEUB Administracao", styles["subtitle"]),
                 p("Voce ja faz a aplicacao. O AtestoAero transforma essa aplicacao em prova.", styles["quote"]),
                 p(
                     "SaaS brasileiro para rastreabilidade regulatoria de pulverizacao agricola com drones, reunindo telemetria, clima, mapa, bula, documentos, hashes, auditoria, QR code, portal publico e assinatura digital em um Dossie Regulatorio do Voo.",
