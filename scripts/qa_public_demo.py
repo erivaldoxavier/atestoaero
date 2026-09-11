@@ -197,6 +197,15 @@ def main():
                                 f"private_detail_link={private_detail_link}; public_map_anchor={public_map_anchor}",
                             )
                         )
+                        anonymous = QaClient(args.base_url)
+                        anonymous_status, anonymous_url, _ = anonymous.get(f"/flights/{flight_id}/")
+                        checks.append(
+                            (
+                                "link operacional antigo redireciona para portal publico",
+                                anonymous_status == 200 and f"/verify/{flight_id}/" in anonymous_url,
+                                f"HTTP {anonymous_status} - {anonymous_url}",
+                            )
+                        )
 
     failed = False
     print("QA publico Atesto Aero")

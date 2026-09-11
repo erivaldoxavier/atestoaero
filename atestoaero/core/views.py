@@ -257,8 +257,10 @@ def certificate_pdf(request, verification_id):
     return response
 
 
-@login_required
 def flight_detail(request, verification_id):
+    if not request.user.is_authenticated:
+        return redirect("verify", verification_id=verification_id)
+
     visible = _visible_flights(request.user)
     flight_log = get_object_or_404(
         visible.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
