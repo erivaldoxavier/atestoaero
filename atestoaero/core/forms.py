@@ -69,6 +69,30 @@ class FlightLogForm(forms.ModelForm):
 
 
 class OperatorDocumentForm(forms.ModelForm):
+    def __init__(self, *args, owner=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.owner = owner
+
+    def clean(self):
+        cleaned_data = super().clean()
+        document_type = cleaned_data.get("document_type")
+        identifier = cleaned_data.get("identifier", "").strip()
+        cleaned_data["identifier"] = identifier
+        if not self.owner or not document_type or not identifier:
+            return cleaned_data
+
+        duplicates = OperatorDocument.objects.filter(
+            owner=self.owner,
+            document_type=document_type,
+            identifier=identifier,
+        ).exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            self.add_error(
+                "identifier",
+                "Já existe um documento deste tipo com o mesmo identificador.",
+            )
+        return cleaned_data
+
     class Meta:
         model = OperatorDocument
         fields = [

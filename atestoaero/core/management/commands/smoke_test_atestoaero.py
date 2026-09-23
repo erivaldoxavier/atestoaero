@@ -85,6 +85,11 @@ class Command(BaseCommand):
             self._assert(label, response.status_code == 200, f"HTTP {response.status_code}")
 
     def _test_document_flow(self, client, user):
+        OperatorDocument.objects.filter(
+            owner=user,
+            document_type="anac_license",
+            identifier="QA-ANAC-001",
+        ).delete()
         content = b"Documento operacional QA AtestoAero"
         uploaded = SimpleUploadedFile("qa-documento.txt", content, content_type="text/plain")
         expires_at = timezone.localdate() + timedelta(days=180)
@@ -271,4 +276,8 @@ class Command(BaseCommand):
         if self.created_documents:
             OperatorDocument.objects.filter(pk__in=self.created_documents).delete()
             self.ok("Limpeza dos documentos QA", str(len(self.created_documents)))
+        OperatorDocument.objects.filter(
+            document_type="anac_license",
+            identifier="QA-ANAC-001",
+        ).delete()
 

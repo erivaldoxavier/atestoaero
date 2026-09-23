@@ -365,6 +365,13 @@ class OperatorDocument(models.Model):
 
     class Meta:
         ordering = ["expires_at", "title"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["owner", "document_type", "identifier"],
+                condition=~models.Q(identifier=""),
+                name="uniq_operator_doc_owner_type_id",
+            )
+        ]
         verbose_name = "documento do operador"
         verbose_name_plural = "documentos do operador"
 

@@ -154,7 +154,7 @@ def documents(request):
 @login_required
 def document_create(request):
     if request.method == "POST":
-        form = OperatorDocumentForm(request.POST, request.FILES)
+        form = OperatorDocumentForm(request.POST, request.FILES, owner=request.user)
         if form.is_valid():
             document = form.save(commit=False)
             document.owner = request.user
@@ -175,7 +175,7 @@ def document_create(request):
             )
             return redirect("documents")
     else:
-        form = OperatorDocumentForm()
+        form = OperatorDocumentForm(owner=request.user)
     return render(request, "core/document_form.html", {"form": form, "mode": "new"})
 
 
@@ -183,7 +183,7 @@ def document_create(request):
 def document_edit(request, pk):
     document = get_object_or_404(_visible_documents(request.user), pk=pk)
     if request.method == "POST":
-        form = OperatorDocumentForm(request.POST, request.FILES, instance=document)
+        form = OperatorDocumentForm(request.POST, request.FILES, instance=document, owner=request.user)
         if form.is_valid():
             document = form.save()
             if document.file:
@@ -204,7 +204,7 @@ def document_edit(request, pk):
             )
             return redirect("documents")
     else:
-        form = OperatorDocumentForm(instance=document)
+        form = OperatorDocumentForm(instance=document, owner=request.user)
     return render(request, "core/document_form.html", {"form": form, "document": document, "mode": "edit"})
 
 
