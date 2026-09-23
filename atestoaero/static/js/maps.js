@@ -6,26 +6,12 @@ function renderFlightMap(elementId, points) {
   const latLngs = points.map((point) => [point.lat, point.lon]);
   const map = L.map(elementId, { scrollWheelZoom: false }).setView(latLngs[0] || fallback, latLngs.length ? 15 : 11);
 
-  const streetTiles = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
     subdomains: "abcd",
     maxZoom: 20,
     attribution:
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
   }).addTo(map);
-
-  let fallbackEnabled = false;
-  streetTiles.on("tileerror", () => {
-    if (fallbackEnabled) return;
-    fallbackEnabled = true;
-    map.removeLayer(streetTiles);
-    L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      {
-        maxZoom: 19,
-        attribution: "Tiles &copy; Esri and imagery providers",
-      },
-    ).addTo(map);
-  });
 
   if (!latLngs.length) {
     L.marker(fallback).addTo(map).bindPopup("Sem pontos de telemetria.");
