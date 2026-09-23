@@ -6,11 +6,11 @@ function renderFlightMap(elementId, points) {
   const latLngs = points.map((point) => [point.lat, point.lon]);
   const map = L.map(elementId, { scrollWheelZoom: false }).setView(latLngs[0] || fallback, latLngs.length ? 15 : 11);
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    subdomains: "abcd",
-    maxZoom: 20,
+  L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", {
+    maxNativeZoom: 17,
+    maxZoom: 19,
     attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
   if (!latLngs.length) {
