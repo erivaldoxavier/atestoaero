@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import FlightLog, OperatorDocument
+from .models import Drone, FlightLog, OperatorDocument
 
 
 class FlightLogForm(forms.ModelForm):
@@ -37,8 +37,12 @@ class FlightLogForm(forms.ModelForm):
             "nozzle_model": forms.TextInput(attrs={"placeholder": "Ex.: XR 110015 / leque plano"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, owner=None, **kwargs):
         super().__init__(*args, **kwargs)
+        drones = Drone.objects.filter(active=True).select_related("owner")
+        if owner and not owner.is_staff:
+            drones = drones.filter(owner=owner)
+        self.fields["drone"].queryset = drones
         required_fields = [
             "crop",
             "treated_area_ha",

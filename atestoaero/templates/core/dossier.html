@@ -16,7 +16,7 @@
         {% if certificate %}
         <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/certificate.pdf">PDF</a>
         {% endif %}
-        <a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/">Portal publico</a>
+        {% if flight.is_publicly_available %}<a class="rounded border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800" href="/verify/{{ flight.verification_id }}/">Consulta pública</a>{% endif %}
         <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-medium text-white" href="/flights/{{ flight.verification_id }}/regulatory-package.zip">Pacote regulatório ZIP</a>
       </div>
     </div>

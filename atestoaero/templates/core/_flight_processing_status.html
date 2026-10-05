@@ -9,8 +9,8 @@
   <dl class="mt-4 space-y-3 text-sm">
     <div><dt class="text-slate-500">Status da fila</dt><dd>{{ flight.get_status_display }}</dd></div>
     <div><dt class="text-slate-500">Task ID</dt><dd class="break-all font-mono text-xs">{{ flight.processing_task_id|default:"pendente" }}</dd></div>
-    {% if flight.status == "processed" and flight.certificate %}
-    <div><dt class="text-slate-500">Atestado</dt><dd><a class="action-link" href="/verify/{{ flight.verification_id }}/">Abrir portal público</a></dd></div>
+    {% if flight.is_publicly_available %}
+    <div><dt class="text-slate-500">Consulta pública</dt><dd><a class="action-link" href="/verify/{{ flight.verification_id }}/">Abrir</a></dd></div>
     {% endif %}
   </dl>
   {% if flight.status == "processing" %}

@@ -14,7 +14,18 @@
         <span class="status status-{{ flight.conformity_status }}">{{ flight.get_conformity_status_display }}</span>
         <a class="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50" href="/flights/{{ flight.verification_id }}/dossier/">Dossiê Regulatório</a>
         <a class="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50" href="/flights/{{ flight.verification_id }}/dossier.pdf">Dossiê PDF</a>
-        <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href="/verify/{{ flight.verification_id }}/">Portal público</a>
+        {% if flight.is_publicly_available %}
+        <a class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href="/verify/{{ flight.verification_id }}/">Consulta pública</a>
+        <form method="post" action="/flights/{{ flight.verification_id }}/revoke/">
+          {% csrf_token %}
+          <button class="rounded border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">Revogar</button>
+        </form>
+        {% elif flight.status == "processed" and flight.certificate %}
+        <form method="post" action="/flights/{{ flight.verification_id }}/publish/">
+          {% csrf_token %}
+          <button class="rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Publicar por {{ public_link_ttl_days }} dias</button>
+        </form>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -183,7 +194,7 @@
         <div class="mt-4 grid gap-2 text-sm">
           <a class="action-link" href="/flights/{{ flight.verification_id }}/dossier/">Abrir Dossiê Regulatório do Voo</a>
           <a class="action-link" href="/flights/{{ flight.verification_id }}/dossier.pdf">Baixar Dossiê Regulatório em PDF</a>
-          <a class="action-link" href="/verify/{{ flight.verification_id }}/">Abrir portal público</a>
+          {% if flight.is_publicly_available %}<a class="action-link" href="/verify/{{ flight.verification_id }}/">Abrir consulta pública</a>{% endif %}
           <a class="action-link" href="/flights/{{ flight.verification_id }}/regulatory-package.zip">Baixar pacote regulatório ZIP</a>
           <a class="action-link" href="/flights/{{ flight.verification_id }}/regulatory-report.json">Exportar JSON técnico</a>
         </div>

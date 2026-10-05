@@ -10,9 +10,10 @@ x-app-environment: &app-environment
   AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
   AWS_STORAGE_BUCKET_NAME: ${MINIO_BUCKET:-atestoaero}
   AWS_S3_ENDPOINT_URL: ${AWS_S3_ENDPOINT_URL:-http://minio:9000}
-  AWS_S3_CUSTOM_DOMAIN: ${AWS_S3_CUSTOM_DOMAIN:-localhost:9000/atestoaero}
+  AWS_S3_CUSTOM_DOMAIN: ${AWS_S3_CUSTOM_DOMAIN:-}
   AWS_S3_URL_PROTOCOL: ${AWS_S3_URL_PROTOCOL:-http:}
-  AWS_QUERYSTRING_AUTH: ${AWS_QUERYSTRING_AUTH:-false}
+  AWS_QUERYSTRING_AUTH: ${AWS_QUERYSTRING_AUTH:-true}
+  PUBLIC_LINK_TTL_DAYS: ${PUBLIC_LINK_TTL_DAYS:-90}
   SIGNATURE_PROVIDER: ${SIGNATURE_PROVIDER:-stub}
   SIGNATURE_API_URL: ${SIGNATURE_API_URL:-}
   SIGNATURE_API_TOKEN: ${SIGNATURE_API_TOKEN:-}
@@ -44,6 +45,9 @@ x-app-environment: &app-environment
   SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-false}
   SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
   CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-false}
+  SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-0}
+  SECURE_HSTS_INCLUDE_SUBDOMAINS: ${SECURE_HSTS_INCLUDE_SUBDOMAINS:-false}
+  SECURE_HSTS_PRELOAD: ${SECURE_HSTS_PRELOAD:-false}
   CADDY_DOMAIN: ${CADDY_DOMAIN:-localhost}
   CADDY_EMAIL: ${CADDY_EMAIL:-admin@example.com}
 
@@ -65,8 +69,6 @@ services:
     depends_on:
       app:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
     restart: unless-stopped
 
   app:
@@ -80,12 +82,12 @@ services:
              python manage.py collectstatic --noinput &&
              gunicorn atestoaero.config.wsgi:application --bind 0.0.0.0:8000 --workers 2"
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/login/', timeout=2)\""]
+      test: ["CMD-SHELL", "python -c \"import urllib.request; request = urllib.request.Request('http://localhost:8000/login/', headers={'X-Forwarded-Proto': 'https'}); urllib.request.urlopen(request, timeout=2)\""]
       interval: 10s
       timeout: 5s
       retries: 12
     ports:
-      - "${APP_PORT:-8000}:8000"
+      - "${APP_PORT:-127.0.0.1:8000}:8000"
     volumes:
       - .:/app
     depends_on:
@@ -121,7 +123,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-atestoaero}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-atestoaero}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-127.0.0.1:5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -137,8 +139,8 @@ services:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "${MINIO_API_PORT:-127.0.0.1:9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-127.0.0.1:9001}:9001"
     volumes:
       - minio_data:/data
 
@@ -156,7 +158,7 @@ services:
       until mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-minioadmin} ${MINIO_ROOT_PASSWORD:-minioadmin}; do sleep 2; done;
       mc mb --ignore-existing local/${MINIO_BUCKET:-atestoaero};
       mc version enable local/${MINIO_BUCKET:-atestoaero};
-      mc anonymous set download local/${MINIO_BUCKET:-atestoaero};
+      mc anonymous set none local/${MINIO_BUCKET:-atestoaero};
       "
 
   backup-postgres:

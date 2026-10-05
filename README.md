@@ -14,6 +14,7 @@ MVP tecnico do AtestoAero, Cartorio Digital da Deriva para pulverizacao aérea c
 - Semaforo de deriva: verde, amarelo e vermelho.
 - Geracao de PDF do atestado com hashes e protocolo de assinatura demo.
 - Portal publico de verificacao por UUID.
+- Publicacao controlada da consulta por 90 dias, privada por padrao e com revogacao imediata.
 - Dashboard, upload e detalhe operacional protegidos por login.
 - Mapa Leaflet com trilha, inicio/fim e bounding box da operacao.
 - MinIO/S3 para logs e PDFs, com bucket versionado.
@@ -24,6 +25,7 @@ MVP tecnico do AtestoAero, Cartorio Digital da Deriva para pulverizacao aérea c
 - Proxy Caddy opcional para HTTPS automatico em VPS.
 - Auditoria encadeada por hash para cadeia de custodia.
 - Modulo de documentos do operador com upload, hash SHA-256, alertas de vencimento e auditoria.
+- Downloads de documentos e PDFs servidos por views autenticadas, sem exposicao direta do bucket.
 - Evidencia documental congelada por voo: CAFir, seguro, habilitacao ANAC e registro do drone entram no atestado, no portal publico e no hash dos dados.
 - Pacote regulatorio JSON por voo, com integridade do certificado, cadeia de auditoria, documentos, regras, telemetria e evidencias geograficas.
 - Dossie institucional do atestado em uma tela unica, reunindo operacao, mapa, PDF, documentos, hashes, auditoria e exportacao regulatoria.
@@ -106,7 +108,9 @@ SESSION_COOKIE_SECURE=true
 CSRF_COOKIE_SECURE=true
 ```
 
-Se Caddy for o proxy HTTPS na frente do Django, mantenha `SECURE_SSL_REDIRECT=false` no app e deixe o redirecionamento HTTP->HTTPS no Caddy. O Django ja aceita `X-Forwarded-Proto` para reconhecer requests HTTPS encaminhadas pelo proxy.
+Objetos no MinIO permanecem privados. O sistema nao publica o bucket nem usa URLs permanentes para documentos, telemetria ou PDFs. A consulta por QR Code nasce privada, pode ser publicada pelo responsavel por um prazo configuravel em `PUBLIC_LINK_TTL_DAYS` e pode ser revogada a qualquer momento. A pagina publica usa uma lista positiva de campos e nao entrega coordenadas, propriedade rural, operador, serial da aeronave, identificadores documentais ou arquivos.
+
+Em ambiente público, use `SECURE_SSL_REDIRECT=true`, cookies seguros e uma `SECRET_KEY` aleatória. O Django aceita `X-Forwarded-Proto` do Caddy para reconhecer requisições HTTPS encaminhadas pelo proxy e bloqueia a inicialização quando uma URL pública é combinada com `DEBUG=true` ou cookies inseguros.
 
 ## Caddy e HTTPS
 
@@ -131,11 +135,11 @@ APP_PORT=127.0.0.1:8000
 POSTGRES_PORT=127.0.0.1:5432
 MINIO_API_PORT=127.0.0.1:9000
 MINIO_CONSOLE_PORT=127.0.0.1:9001
-AWS_S3_CUSTOM_DOMAIN=atestoaero.com.br/atestoaero
-AWS_S3_URL_PROTOCOL=https:
+AWS_S3_CUSTOM_DOMAIN=
+AWS_QUERYSTRING_AUTH=true
 ```
 
-O Caddy serve `/static/*` a partir de `./staticfiles`, encaminha `/atestoaero/*` para o MinIO e envia o restante para o Django.
+O Caddy serve `/static/*` a partir de `./staticfiles` e envia o restante para o Django. O MinIO não é publicado pelo proxy; arquivos privados são entregues apenas por views autenticadas.
 
 ## Demo publica
 

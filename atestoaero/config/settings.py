@@ -1,5 +1,7 @@
+import ipaddress
 import os
 from pathlib import Path
+from urllib.parse import urlparse
 
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
@@ -94,13 +96,13 @@ if USE_S3:
     AWS_S3_ENDPOINT_URL = os.environ.get("AWS_S3_ENDPOINT_URL", "http://minio:9000")
     AWS_S3_REGION_NAME = os.environ.get("AWS_S3_REGION_NAME", "us-east-1")
     AWS_S3_ADDRESSING_STYLE = "path"
-    AWS_QUERYSTRING_AUTH = env_bool("AWS_QUERYSTRING_AUTH", False)
+    AWS_QUERYSTRING_AUTH = env_bool("AWS_QUERYSTRING_AUTH", True)
     AWS_DEFAULT_ACL = None
     AWS_S3_FILE_OVERWRITE = False
     AWS_S3_OBJECT_PARAMETERS = {
         "CacheControl": "private, max-age=0",
     }
-    AWS_S3_CUSTOM_DOMAIN = os.environ.get("AWS_S3_CUSTOM_DOMAIN", "localhost:9000/atestoaero")
+    AWS_S3_CUSTOM_DOMAIN = os.environ.get("AWS_S3_CUSTOM_DOMAIN") or None
     AWS_S3_URL_PROTOCOL = os.environ.get("AWS_S3_URL_PROTOCOL", "http:")
     STORAGES = {
         "default": {
@@ -114,6 +116,7 @@ if USE_S3:
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 ATESTOAERO_PUBLIC_BASE_URL = os.environ.get("ATESTOAERO_PUBLIC_BASE_URL", "http://localhost:8000")
+PUBLIC_LINK_TTL_DAYS = int(os.environ.get("PUBLIC_LINK_TTL_DAYS", "90"))
 SIGNATURE_PROVIDER = os.environ.get("SIGNATURE_PROVIDER", "stub")
 SIGNATURE_API_URL = os.environ.get("SIGNATURE_API_URL", "")
 SIGNATURE_API_TOKEN = os.environ.get("SIGNATURE_API_TOKEN", "")
@@ -167,7 +170,48 @@ LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
 
-SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", False)
-SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", False)
-CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", False)
+SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", not DEBUG)
+SESSION_COOKIE_SECURE = env_bool("SESSION_COOKIE_SECURE", not DEBUG)
+CSRF_COOKIE_SECURE = env_bool("CSRF_COOKIE_SECURE", not DEBUG)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_HSTS_SECONDS = int(os.environ.get("SECURE_HSTS_SECONDS", "0" if DEBUG else "31536000"))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", False)
+SECURE_HSTS_PRELOAD = env_bool("SECURE_HSTS_PRELOAD", False)
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+X_FRAME_OPTIONS = "DENY"
+
+public_url = urlparse(ATESTOAERO_PUBLIC_BASE_URL)
+public_host = (public_url.hostname or "").lower()
+local_hosts = {"", "localhost", "127.0.0.1", "0.0.0.0", "::1", "testserver"}
+
+
+def is_local_or_private_host(host):
+    candidate = (host or "").strip().strip("[]").lstrip(".").lower()
+    if candidate in local_hosts or candidate.endswith(".localhost"):
+        return True
+    if candidate == "*":
+        return False
+    try:
+        address = ipaddress.ip_address(candidate)
+    except ValueError:
+        return False
+    return address.is_private or address.is_loopback
+
+
+public_allowed_hosts = [host for host in ALLOWED_HOSTS if not is_local_or_private_host(host)]
+is_public_deployment = not is_local_or_private_host(public_host) or bool(public_allowed_hosts)
+
+if is_public_deployment and DEBUG:
+    raise ImproperlyConfigured("DEBUG=true não pode ser usado com ATESTOAERO_PUBLIC_BASE_URL pública.")
+if DEBUG and public_allowed_hosts:
+    raise ImproperlyConfigured("DEBUG=true não pode ser usado com domínios públicos em ALLOWED_HOSTS.")
+if is_public_deployment and public_url.scheme != "https":
+    raise ImproperlyConfigured("ATESTOAERO_PUBLIC_BASE_URL pública deve usar HTTPS.")
+if is_public_deployment and (not SESSION_COOKIE_SECURE or not CSRF_COOKIE_SECURE):
+    raise ImproperlyConfigured("Cookies Secure são obrigatórios em uma implantação pública.")
+if not DEBUG and (len(SECRET_KEY) < 50 or SECRET_KEY.startswith("dev-atestoaero-demo")):
+    raise ImproperlyConfigured("Configure uma SECRET_KEY aleatória com pelo menos 50 caracteres.")

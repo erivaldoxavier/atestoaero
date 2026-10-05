@@ -20,8 +20,9 @@ admin.site.index_title = "Cartório Digital da Deriva"
 
 @admin.register(Drone)
 class DroneAdmin(admin.ModelAdmin):
-    list_display = ("nickname", "model", "serial_number", "anac_registration", "active")
-    search_fields = ("nickname", "serial_number")
+    list_display = ("nickname", "owner", "model", "serial_number", "anac_registration", "active")
+    list_filter = ("active",)
+    search_fields = ("nickname", "serial_number", "owner__username", "owner__email")
 
 
 @admin.register(PesticideLabel)
@@ -127,10 +128,19 @@ class FlightLogAdmin(admin.ModelAdmin):
         "status",
         "processing_task_id",
         "conformity_status",
+        "public_status",
+        "public_expires_at",
         "original_sha256",
     )
-    readonly_fields = ("verification_id", "processing_task_id", "original_sha256", "extracted_summary", "processing_error")
-    list_filter = ("status", "conformity_status", "activity_type", "application_type", "product_class")
+    readonly_fields = (
+        "verification_id",
+        "processing_task_id",
+        "original_sha256",
+        "extracted_summary",
+        "processing_error",
+        "published_at",
+    )
+    list_filter = ("status", "conformity_status", "public_status", "activity_type", "application_type", "product_class")
     inlines = [TelemetryPointInline]
 
 

@@ -4,6 +4,7 @@ import uuid
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
@@ -21,6 +22,13 @@ def upload_to_operator_document(instance, filename):
 
 
 class Drone(models.Model):
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="responsável",
+        on_delete=models.PROTECT,
+        related_name="drones",
+        null=True,
+    )
     nickname = models.CharField("apelido", max_length=120)
     model = models.CharField("modelo", max_length=80, default="DJI Agras T40")
     serial_number = models.CharField("número de série", max_length=120, unique=True)
@@ -127,6 +135,11 @@ class FlightLog(models.Model):
         ("yellow", "Amarelo"),
         ("red", "Vermelho"),
     ]
+    PUBLIC_STATUS_CHOICES = [
+        ("private", "Privado"),
+        ("published", "Publicado"),
+        ("revoked", "Revogado"),
+    ]
 
     verification_id = models.UUIDField("código de verificação", default=uuid.uuid4, unique=True, editable=False)
     created_by = models.ForeignKey(
@@ -163,17 +176,49 @@ class FlightLog(models.Model):
     status = models.CharField("status do processamento", max_length=16, choices=STATUS_CHOICES, default="uploaded")
     processing_task_id = models.CharField("ID da tarefa de processamento", max_length=120, blank=True)
     conformity_status = models.CharField("status de conformidade", max_length=16, choices=CONFORMITY_CHOICES, default="pending")
+    public_status = models.CharField(
+        "status da consulta pública",
+        max_length=16,
+        choices=PUBLIC_STATUS_CHOICES,
+        default="private",
+    )
+    published_at = models.DateTimeField("publicado em", null=True, blank=True)
+    public_expires_at = models.DateTimeField("consulta pública expira em", null=True, blank=True)
     processing_error = models.TextField("erro de processamento", blank=True)
     created_at = models.DateTimeField("criado em", auto_now_add=True)
     updated_at = models.DateTimeField("atualizado em", auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    ~models.Q(public_status="published")
+                    | (models.Q(published_at__isnull=False) & models.Q(public_expires_at__isnull=False))
+                ),
+                name="published_flight_requires_window",
+            )
+        ]
         verbose_name = "registro de voo"
         verbose_name_plural = "registros de voo"
 
     def __str__(self):
         return f"{self.farm_name} - {self.verification_id}"
+
+    def clean(self):
+        super().clean()
+        if self.public_status == "published" and (not self.published_at or not self.public_expires_at):
+            raise ValidationError({"public_status": "Uma consulta publicada precisa de início e expiração."})
+        if not self.created_by_id or not self.drone_id or self.created_by.is_staff:
+            return
+        if self.drone.owner_id != self.created_by_id:
+            raise ValidationError({"drone": "Selecione um drone vinculado ao operador autenticado."})
+
+    @property
+    def is_publicly_available(self):
+        if self.public_status != "published" or self.public_expires_at is None:
+            return False
+        return self.public_expires_at > timezone.now()
 
     def calculate_file_hash(self):
         hasher = hashlib.sha256()

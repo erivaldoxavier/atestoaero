@@ -1,3 +1,4 @@
+import json
 import uuid
 from pathlib import Path
 
@@ -110,6 +111,14 @@ class Command(BaseCommand):
             else:
                 self.warn("Cookies seguros", "ative SESSION_COOKIE_SECURE e CSRF_COOKIE_SECURE em HTTPS")
 
+        if getattr(settings, "USE_S3", False):
+            if getattr(settings, "AWS_QUERYSTRING_AUTH", False):
+                self.ok("URLs do storage", "assinadas")
+            else:
+                self.fail("URLs do storage", "AWS_QUERYSTRING_AUTH deve permanecer ativo")
+            if getattr(settings, "AWS_S3_CUSTOM_DOMAIN", None):
+                self.warn("Domínio direto do storage", "prefira downloads autenticados pela aplicação")
+
     def _check_storage(self):
         if not getattr(settings, "USE_S3", False):
             self.warn("MinIO/S3", "USE_S3=false; usando storage local")
@@ -121,6 +130,7 @@ class Command(BaseCommand):
 
         try:
             import boto3
+            from botocore.exceptions import ClientError
 
             client = boto3.client(
                 "s3",
@@ -137,6 +147,29 @@ class Command(BaseCommand):
                 self.ok("Bucket versionado", bucket)
             else:
                 self.warn("Bucket versionado", f"status={versioning or 'ausente'}")
+
+            try:
+                policy = json.loads(client.get_bucket_policy(Bucket=bucket).get("Policy", "{}"))
+            except ClientError as exc:
+                code = exc.response.get("Error", {}).get("Code", "")
+                if code in {"NoSuchBucketPolicy", "NoSuchPolicy"}:
+                    self.ok("Bucket privado", "sem política pública")
+                else:
+                    raise
+            else:
+                public_allow = False
+                for statement in policy.get("Statement", []):
+                    principal = statement.get("Principal")
+                    is_public_principal = principal == "*" or (
+                        isinstance(principal, dict) and "*" in principal.values()
+                    )
+                    if statement.get("Effect") == "Allow" and is_public_principal:
+                        public_allow = True
+                        break
+                if public_allow:
+                    self.fail("Bucket privado", "política anônima detectada")
+                else:
+                    self.ok("Bucket privado", "sem acesso anônimo")
         except Exception as exc:
             self.fail("Bucket acessivel", str(exc))
 

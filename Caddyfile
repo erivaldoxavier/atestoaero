@@ -16,9 +16,5 @@
 		file_server
 	}
 
-	handle /atestoaero/* {
-		reverse_proxy minio:9000
-	}
-
 	reverse_proxy app:8000
 }

@@ -203,13 +203,16 @@ class Command(BaseCommand):
         if not self.created_flight:
             return
         verification_id = str(self.created_flight.verification_id)
+        publish_response = client.post(reverse("publish_flight", args=[verification_id]), follow=False)
+        self._assert("Publicar consulta", publish_response.status_code == 302, f"HTTP {publish_response.status_code}")
+        self.created_flight.refresh_from_db()
+        self._assert("Consulta publicada", self.created_flight.is_publicly_available, self.created_flight.public_status)
+        public_client = Client(HTTP_HOST="localhost")
         pages = [
             ("Detalhe operacional", reverse("flight_detail", args=[verification_id])),
             ("Status HTMX do voo", reverse("flight_processing_status", args=[verification_id])),
             ("Dossie Regulatorio do Voo", reverse("flight_dossier", args=[verification_id])),
             ("PDF do Dossie Regulatorio do Voo", reverse("flight_dossier_pdf", args=[verification_id])),
-            ("Portal publico", reverse("verify", args=[verification_id])),
-            ("PDF publico do certificado", reverse("certificate_pdf", args=[verification_id])),
             ("Pacote regulatorio JSON", reverse("regulatory_report", args=[verification_id])),
             ("Pacote regulatorio ZIP", reverse("regulatory_package", args=[verification_id])),
         ]
@@ -217,8 +220,10 @@ class Command(BaseCommand):
             response = client.get(url)
             self._assert(label, response.status_code == 200, f"HTTP {response.status_code}")
 
-        pdf_response = client.get(reverse("certificate_pdf", args=[verification_id]))
-        self._assert("Content-Type PDF publico", "application/pdf" in pdf_response.get("Content-Type", ""), pdf_response.get("Content-Type", ""))
+        public_response = public_client.get(reverse("verify", args=[verification_id]))
+        self._assert("Portal publico", public_response.status_code == 200, f"HTTP {public_response.status_code}")
+        pdf_response = public_client.get(reverse("certificate_pdf", args=[verification_id]))
+        self._assert("PDF privado exige login", pdf_response.status_code == 302, f"HTTP {pdf_response.status_code}")
 
         dossier_pdf_response = client.get(reverse("flight_dossier_pdf", args=[verification_id]))
         self._assert("Content-Type PDF do dossie", "application/pdf" in dossier_pdf_response.get("Content-Type", ""), dossier_pdf_response.get("Content-Type", ""))
@@ -232,7 +237,7 @@ class Command(BaseCommand):
         self._assert("Download ZIP regulatorio", "attachment;" in package_response.get("Content-Disposition", ""), package_response.get("Content-Disposition", ""))
         self._assert("Arquivo ZIP regulatorio", package_response.content.startswith(b"PK"), str(package_response.content[:4]))
 
-        consultation_response = client.post(
+        consultation_response = public_client.post(
             reverse("public_consultation"),
             data={"verification_code": f"http://localhost:8000/verify/{verification_id}/"},
             follow=False,

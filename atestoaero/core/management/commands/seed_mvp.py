@@ -105,11 +105,21 @@ class Command(BaseCommand):
         user.save(update_fields=["password"])
         Drone.objects.update_or_create(
             serial_number="DJI-T40-DEMO-001",
-            defaults={"nickname": "Agras T40 Demo", "model": "DJI Agras T40", "anac_registration": "ANAC-DEMO"},
+            defaults={
+                "owner": user,
+                "nickname": "Agras T40 Demo",
+                "model": "DJI Agras T40",
+                "anac_registration": "ANAC-DEMO",
+            },
         )
         Drone.objects.update_or_create(
             serial_number="DJI-T50-DEMO-001",
-            defaults={"nickname": "Agras T50 Demo", "model": "DJI Agras T50", "anac_registration": "ANAC-DEMO"},
+            defaults={
+                "owner": user,
+                "nickname": "Agras T50 Demo",
+                "model": "DJI Agras T50",
+                "anac_registration": "ANAC-DEMO",
+            },
         )
         for name, ingredient in LABELS:
             defaults = {

@@ -85,7 +85,7 @@
             <td class="px-5 py-4">
               <div class="flex flex-wrap gap-3">
                 {% if document.file %}
-                <a class="action-link" href="{{ document.file.url }}">Abrir</a>
+                <a class="action-link" href="{% url 'document_download' document.pk %}">Abrir</a>
                 {% endif %}
                 <a class="action-link" href="/documents/{{ document.pk }}/edit/">Editar</a>
               </div>

@@ -1,17 +1,21 @@
 from datetime import timedelta
 import io
 import json
+from pathlib import Path
 import re
 import uuid
 import zipfile
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Q
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.http import require_POST
 
 from .forms import FlightLogForm, OperatorDocumentForm
 from .models import AuditEvent, FlightLog, PesticideLabel, Drone, OperatorDocument, audit
@@ -40,6 +44,18 @@ def _visible_documents(user):
     return qs.filter(owner=user)
 
 
+def _visible_drones(user):
+    qs = Drone.objects.filter(active=True).select_related("owner")
+    if user.is_staff:
+        return qs
+    return qs.filter(owner=user)
+
+
+def _public_flights():
+    now = timezone.now()
+    return FlightLog.objects.filter(public_status="published", public_expires_at__gt=now)
+
+
 def _extract_verification_id(raw_value):
     value = (raw_value or "").strip()
     match = re.search(r"[0-9a-fA-F]{8}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{4}-?[0-9a-fA-F]{12}", value)
@@ -64,7 +80,7 @@ def public_consultation(request):
         verification_id = _extract_verification_id(verification_code)
         if verification_id is None:
             error = "Informe um codigo de verificacao valido."
-        elif not FlightLog.objects.filter(verification_id=verification_id).exists():
+        elif not _public_flights().filter(verification_id=verification_id).exists():
             error = "Atestado nao encontrado para o codigo informado."
         else:
             return redirect("verify", verification_id=str(verification_id))
@@ -120,12 +136,12 @@ def dashboard_rows(request):
 
 @login_required
 def upload(request):
-    if Drone.objects.count() == 0 or PesticideLabel.objects.count() == 0:
+    if not _visible_drones(request.user).exists() or PesticideLabel.objects.count() == 0:
         return render(request, "core/setup_required.html")
 
     result = None
     if request.method == "POST":
-        form = FlightLogForm(request.POST, request.FILES)
+        form = FlightLogForm(request.POST, request.FILES, owner=request.user)
         if form.is_valid():
             flight_log = form.save(commit=False)
             flight_log.created_by = request.user
@@ -134,7 +150,7 @@ def upload(request):
             enqueue_flight_log_processing(flight_log, actor=request.user)
             return redirect("flight_detail", verification_id=str(flight_log.verification_id))
     else:
-        form = FlightLogForm()
+        form = FlightLogForm(owner=request.user)
     return render(request, "core/upload.html", {"form": form, "result": result})
 
 
@@ -208,45 +224,67 @@ def document_edit(request, pk):
     return render(request, "core/document_form.html", {"form": form, "document": document, "mode": "edit"})
 
 
+@login_required
+def document_download(request, pk):
+    document = get_object_or_404(_visible_documents(request.user), pk=pk)
+    if not document.file:
+        raise Http404
+    document.file.open("rb")
+    filename = Path(document.file.name).name
+    response = FileResponse(document.file.file, content_type="application/octet-stream")
+    response["Content-Disposition"] = f'inline; filename="{filename}"'
+    return response
+
+
 def verify(request, verification_id):
     flight_log = get_object_or_404(
-        FlightLog.objects.select_related("drone", "pesticide_label", "compliance_check", "certificate", "drift_risk").prefetch_related(
-            "document_evidence"
-        ),
+        _public_flights().select_related("drone", "pesticide_label", "certificate"),
         verification_id=verification_id,
     )
-    audit_events = AuditEvent.objects.filter(object_type="FlightLog", object_id=str(flight_log.pk)).order_by("created_at")
-    points = flight_log.telemetry_points.all()[:10]
     certificate = getattr(flight_log, "certificate", None)
-    integrity = certificate_integrity(certificate) if certificate else None
-    geo = geographic_evidence(flight_log)
-    document_evidence = list(flight_log.document_evidence.all())
-    regulatory_matrix = regulatory_compliance_matrix(
-        flight_log,
-        document_evidence=document_evidence,
-        geo=geo,
-        certificate=certificate,
-    )
+    document_statuses = list(flight_log.document_evidence.values_list("status", flat=True))
+    public_record = {
+        "verification_id": str(flight_log.verification_id),
+        "issued_at": certificate.created_at if certificate else flight_log.updated_at,
+        "expires_at": flight_log.public_expires_at,
+        "conformity_status": flight_log.conformity_status,
+        "conformity_label": flight_log.get_conformity_status_display(),
+        "activity_type": flight_log.get_activity_type_display(),
+        "crop": flight_log.crop or flight_log.pesticide_label.crop,
+        "treated_area_ha": flight_log.treated_area_ha,
+        "drone_model": flight_log.drone.model,
+        "source_format": flight_log.extracted_summary.get("source_format", ""),
+        "original_sha256": flight_log.original_sha256,
+        "document_summary": {
+            "total": len(document_statuses),
+            "valid": document_statuses.count("valid"),
+            "attention": sum(status in {"expiring", "expired", "missing", "unknown"} for status in document_statuses),
+        },
+        "certificate": None,
+    }
+    if certificate:
+        public_record["certificate"] = {
+            "data_sha256": certificate.data_sha256,
+            "pdf_sha256": certificate.pdf_sha256,
+            "provider": certificate.signature_provider_label,
+            "status": certificate.get_signature_status_display(),
+            "protocol": certificate.signature_protocol,
+            "signed_at": certificate.signed_at,
+        }
     return render(
         request,
         "core/verify.html",
         {
-            "flight": flight_log,
-            "points": points,
-            "audit_events": audit_events,
-            "integrity": integrity,
+            "record": public_record,
             "verification_url": _verification_url_for_request(request, flight_log),
-            "geo": geo,
-            "map_points": geo["map_points"],
-            "document_evidence": document_evidence,
-            "regulatory_matrix": regulatory_matrix,
         },
     )
 
 
+@login_required
 def certificate_pdf(request, verification_id):
     flight_log = get_object_or_404(
-        FlightLog.objects.select_related("certificate"),
+        _visible_flights(request.user).select_related("certificate"),
         verification_id=verification_id,
         certificate__isnull=False,
     )
@@ -255,6 +293,42 @@ def certificate_pdf(request, verification_id):
     response = FileResponse(pdf_file.file, content_type="application/pdf")
     response["Content-Disposition"] = f'inline; filename="atestoaero-{flight_log.verification_id}.pdf"'
     return response
+
+
+@login_required
+@require_POST
+def publish_flight(request, verification_id):
+    flight_log = get_object_or_404(_visible_flights(request.user), verification_id=verification_id)
+    if flight_log.status != "processed" or not hasattr(flight_log, "certificate"):
+        messages.error(request, "O voo precisa estar processado e possuir certificado antes da publicação.")
+        return redirect("flight_detail", verification_id=verification_id)
+
+    now = timezone.now()
+    ttl_days = max(1, int(getattr(settings, "PUBLIC_LINK_TTL_DAYS", 90)))
+    flight_log.public_status = "published"
+    flight_log.published_at = now
+    flight_log.public_expires_at = now + timedelta(days=ttl_days)
+    flight_log.save(update_fields=["public_status", "published_at", "public_expires_at", "updated_at"])
+    audit(
+        "flight_publication_enabled",
+        flight_log,
+        {"expires_at": flight_log.public_expires_at},
+        actor=request.user,
+    )
+    messages.success(request, f"Consulta pública ativada por {ttl_days} dias.")
+    return redirect("flight_detail", verification_id=verification_id)
+
+
+@login_required
+@require_POST
+def revoke_flight(request, verification_id):
+    flight_log = get_object_or_404(_visible_flights(request.user), verification_id=verification_id)
+    flight_log.public_status = "revoked"
+    flight_log.public_expires_at = timezone.now()
+    flight_log.save(update_fields=["public_status", "public_expires_at", "updated_at"])
+    audit("flight_publication_revoked", flight_log, {}, actor=request.user)
+    messages.success(request, "Consulta pública revogada.")
+    return redirect("flight_detail", verification_id=verification_id)
 
 
 def flight_detail(request, verification_id):
@@ -285,6 +359,7 @@ def flight_detail(request, verification_id):
             "map_points": geo["map_points"],
             "document_evidence": document_evidence,
             "regulatory_matrix": regulatory_matrix,
+            "public_link_ttl_days": settings.PUBLIC_LINK_TTL_DAYS,
         },
     )
 

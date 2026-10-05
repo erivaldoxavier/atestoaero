@@ -32,6 +32,8 @@ class Command(BaseCommand):
             return
 
         self.ok("Voo demonstrável", str(flight.verification_id))
+        if not flight.is_publicly_available:
+            self.fail("Consulta pública", "voo privado, revogado ou expirado")
         self._check_public_base_url(flight)
         self._check_certificate(flight)
         self._check_integrity(flight)
@@ -132,7 +134,7 @@ class Command(BaseCommand):
         ]
         public_pages = [
             ("Consulta pública", reverse("public_consultation"), "Consulta"),
-            ("Portal público", reverse("verify", args=[verification_id]), "Assinatura digital PAdES"),
+            ("Portal público", reverse("verify", args=[verification_id]), "Atestado AtestoAero válido"),
         ]
 
         for label, url, expected in private_pages:
@@ -140,7 +142,12 @@ class Command(BaseCommand):
         for label, url, expected in public_pages:
             self._check_page(public_client, label, url, expected)
 
-        self._check_pdf(public_client, "PDF público do atestado", reverse("certificate_pdf", args=[verification_id]))
+        public_pdf = public_client.get(reverse("certificate_pdf", args=[verification_id]))
+        if public_pdf.status_code == 302:
+            self.ok("PDF do atestado protegido", "login obrigatório")
+        else:
+            self.fail("PDF do atestado protegido", f"HTTP {public_pdf.status_code}")
+        self._check_pdf(private_client, "PDF privado do atestado", reverse("certificate_pdf", args=[verification_id]))
         self._check_pdf(private_client, "PDF do dossiê", reverse("flight_dossier_pdf", args=[verification_id]))
         self._check_zip(private_client, "Pacote ZIP regulatório", reverse("regulatory_package", args=[verification_id]))
 
