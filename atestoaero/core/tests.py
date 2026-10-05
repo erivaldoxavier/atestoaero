@@ -63,7 +63,11 @@ class OperatorDocumentFormTests(TestCase):
 class SaaSSecurityTestCase(TestCase):
     def setUp(self):
         self.media_dir = tempfile.TemporaryDirectory()
-        self.media_override = override_settings(MEDIA_ROOT=self.media_dir.name, PUBLIC_LINK_TTL_DAYS=90)
+        self.media_override = override_settings(
+            MEDIA_ROOT=self.media_dir.name,
+            PUBLIC_LINK_TTL_DAYS=90,
+            SECURE_SSL_REDIRECT=False,
+        )
         self.media_override.enable()
         User = get_user_model()
         self.owner = User.objects.create_user(username="owner", password="test-password")
