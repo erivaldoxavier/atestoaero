@@ -18,3 +18,18 @@
 
 	reverse_proxy app:8000
 }
+
+{$HOME_DOMAINS:localhost} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		X-Frame-Options DENY
+	}
+
+	root * /srv/home
+	try_files {path} /index.html
+	file_server
+}

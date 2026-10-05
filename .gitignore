@@ -1,6 +1,7 @@
 db.sqlite3
 media/
 staticfiles/
+home-dist/
 __pycache__/
 *.py[cod]
 .env
