@@ -5,7 +5,7 @@
 - Confirmar data, horario e participantes.
 - Definir objetivo da reuniao: apresentacao, parceria, piloto ou validacao tecnica.
 - Separar uma versao curta do pitch.
-- Preparar ambiente publico ou tunnel ativo.
+- Confirmar home em `https://atestoaero.tech` e plataforma em `https://app.atestoaero.tech`.
 - Confirmar que o QR Code abre no celular.
 - Abrir previamente dashboard, dossie e portal publico.
 - Ter um atestado de exemplo processado.
@@ -42,7 +42,7 @@
 
 > O AtestoAero nao substitui o regulador; ele organiza evidencias para facilitar verificacao, auditoria e boas praticas.
 
-> O MVP ja demonstra o fluxo completo de rastreabilidade. A assinatura PAdES via Bry esta validada em ambiente de homologacao.
+> O MVP ja demonstra o fluxo completo de rastreabilidade. A integracao BRy esta configurada, mas a assinatura PAdES real ainda precisa de validacao controlada com o certificado adequado.
 
 > O objetivo do piloto e validar campos, fluxo, linguagem e aderencia operacional com operadores reais.
 

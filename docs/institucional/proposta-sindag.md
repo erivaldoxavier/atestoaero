@@ -28,7 +28,7 @@ Validar se o AtestoAero pode apoiar o setor em tres frentes:
 
 O piloto pode iniciar com:
 
-- 2 a 5 operadores voluntarios;
+- 3 a 5 operadores voluntarios;
 - drones DJI Agras T40/T50 ou modelos equivalentes;
 - cultura da soja;
 - regiao Cristalina-GO/DF ou outra area indicada;
@@ -40,7 +40,7 @@ O piloto pode iniciar com:
 
 Durante o piloto, o AtestoAero entrega:
 
-- ambiente SaaS de demonstracao;
+- ambiente SaaS publicado em producao controlada;
 - upload e processamento de logs;
 - dashboard do operador;
 - Dossie Regulatorio do Voo por atestado;
@@ -102,13 +102,14 @@ O MVP ja possui:
 - portal publico;
 - Dossie Regulatorio do Voo;
 - auditoria encadeada por hash;
-- adaptador ICP-Brasil em homologacao.
+- infraestrutura em VPS com HTTPS, PostgreSQL, armazenamento privado e backup;
+- integracao BRy configurada para validacao controlada.
 
 Pendencias conhecidas:
 
-- assinatura ICP-Brasil real aguardando conclusao de homologacao BRy;
+- assinatura ICP-Brasil real aguardando validacao controlada com certificado adequado;
 - cadastro oficial dos defensivos prioritarios;
-- ambiente publico definitivo em nuvem.
+- validacao de formatos reais de logs com os operadores do piloto.
 
 ## Proxima reuniao sugerida
 

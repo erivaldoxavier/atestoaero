@@ -34,7 +34,7 @@ Quando uma aplicacao e contestada, quais documentos e evidencias voces conseguem
 Abrir:
 
 1. https://atestoaero.tech
-2. Dashboard.
+2. https://app.atestoaero.tech e dashboard.
 3. Detalhe do voo demonstravel.
 4. Mapa e resumo de telemetria.
 5. Documentos do operador.
@@ -57,7 +57,7 @@ Destacar:
 
 Dizer com clareza:
 
-- assinatura Bry/ICP-Brasil real esta como proximo passo de producao;
+- integracao Bry esta configurada, mas a assinatura ICP-Brasil real ainda depende de validacao controlada;
 - `.DAT` binario DJI exigira decoder/homologacao ou fluxo SmartFarm exportavel;
 - bulas precisam revisao manual com fonte oficial AGROFIT/MAPA;
 - piloto real precisa termo de uso e politica de privacidade.
@@ -66,7 +66,7 @@ Dizer com clareza:
 
 Modelo sugerido:
 
-- 1 operador fundador;
+- 3 a 5 operadores voluntarios;
 - 1 a 2 drones DJI Agras T40/T50;
 - 3 a 5 voos reais;
 - cultura inicial soja;
