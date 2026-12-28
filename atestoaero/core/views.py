@@ -32,21 +32,21 @@ from .services import (
 
 def _visible_flights(user):
     qs = FlightLog.objects.select_related("drone", "pesticide_label", "certificate", "drift_risk")
-    if user.is_staff:
+    if user.is_superuser:
         return qs
     return qs.filter(created_by=user)
 
 
 def _visible_documents(user):
     qs = OperatorDocument.objects.select_related("owner")
-    if user.is_staff:
+    if user.is_superuser:
         return qs
     return qs.filter(owner=user)
 
 
 def _visible_drones(user):
     qs = Drone.objects.filter(active=True).select_related("owner")
-    if user.is_staff:
+    if user.is_superuser:
         return qs
     return qs.filter(owner=user)
 
@@ -267,7 +267,8 @@ def verify(request, verification_id):
             "data_sha256": certificate.data_sha256,
             "pdf_sha256": certificate.pdf_sha256,
             "provider": certificate.signature_provider_label,
-            "status": certificate.get_signature_status_display(),
+            "status": certificate.signature_status_label,
+            "is_demo": certificate.is_signature_demo,
             "protocol": certificate.signature_protocol,
             "signed_at": certificate.signed_at,
         }

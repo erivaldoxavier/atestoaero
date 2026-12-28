@@ -1,3 +1,5 @@
+import os
+import secrets
 from datetime import timedelta
 from pathlib import Path
 import time
@@ -31,11 +33,13 @@ class Command(BaseCommand):
         self.stdout.write(f"Horario: {timezone.now().isoformat()}")
         self.stdout.write("")
 
-        call_command("seed_mvp", verbosity=0)
+        os.environ.setdefault("ATESTOAERO_DEMO_PASSWORD", secrets.token_urlsafe(24))
+        call_command("seed_mvp", demo_user=True, verbosity=0)
 
         user = self._get_demo_user()
         client = Client(HTTP_HOST="localhost")
-        self._assert("Login demo", client.login(username="demo@atestoaero.com.br", password="Atesto@2026"))
+        client.force_login(user)
+        self._assert("Login demo interno", "_auth_user_id" in client.session)
 
         self._test_authenticated_pages(client)
         self._test_document_flow(client, user)

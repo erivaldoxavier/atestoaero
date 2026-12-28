@@ -1,4 +1,7 @@
-from django.core.management.base import BaseCommand
+import os
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta
@@ -86,23 +89,51 @@ DEMO_DOCUMENTS = [
 
 
 class Command(BaseCommand):
-    help = "Seed initial drones and soybean labels for the AtestoAero MVP."
+    help = "Seed initial drones and soybean labels for the AtestoAero MVP. Demo user is opt-in only."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--demo-user",
+            action="store_true",
+            help="Cria/atualiza o usuário demo comum (sem staff/superuser). Exige ATESTOAERO_DEMO_PASSWORD.",
+        )
 
     def handle(self, *args, **options):
+        user = self._demo_user() if options["demo_user"] else None
+        if user is not None:
+            self._seed_demo_assets(user)
+        self._seed_labels()
+        if user is not None:
+            self._seed_demo_documents(user)
+            self.stdout.write(self.style.SUCCESS("Seed MVP concluído com usuário demo comum, sem acesso ao Admin."))
+        else:
+            self.stdout.write(self.style.SUCCESS("Seed MVP concluído sem usuário demo. Use --demo-user apenas em ambiente local/demo."))
+
+    def _demo_user(self):
+        if not settings.DEBUG and os.environ.get("ATESTOAERO_ALLOW_DEMO_SEED", "").lower() not in {"1", "true", "yes", "on"}:
+            raise CommandError(
+                "Seed demo bloqueado fora de DEBUG. Defina ATESTOAERO_ALLOW_DEMO_SEED=true apenas em ambiente de demonstração isolado."
+            )
+        password = os.environ.get("ATESTOAERO_DEMO_PASSWORD", "")
+        if len(password) < 12:
+            raise CommandError("Defina ATESTOAERO_DEMO_PASSWORD com pelo menos 12 caracteres para criar o usuário demo.")
         User = get_user_model()
-        user, created = User.objects.update_or_create(
+        user, _ = User.objects.update_or_create(
             username="demo@atestoaero.com.br",
             defaults={
                 "email": "demo@atestoaero.com.br",
                 "first_name": "Demo",
                 "last_name": "AtestoAero",
-                "is_staff": True,
-                "is_superuser": True,
+                "is_staff": False,
+                "is_superuser": False,
                 "is_active": True,
             },
         )
-        user.set_password("Atesto@2026")
-        user.save(update_fields=["password"])
+        user.set_password(password)
+        user.save(update_fields=["password", "is_staff", "is_superuser", "is_active"])
+        return user
+
+    def _seed_demo_assets(self, user):
         Drone.objects.update_or_create(
             serial_number="DJI-T40-DEMO-001",
             defaults={
@@ -121,6 +152,8 @@ class Command(BaseCommand):
                 "anac_registration": "ANAC-DEMO",
             },
         )
+
+    def _seed_labels(self):
         for name, ingredient in LABELS:
             defaults = {
                 "active_ingredient": ingredient,
@@ -140,6 +173,8 @@ class Command(BaseCommand):
                 crop="soja",
                 defaults=defaults,
             )
+
+    def _seed_demo_documents(self, user):
         today = timezone.localdate()
         for document_type, title, identifier, issuer in DEMO_DOCUMENTS:
             OperatorDocument.objects.update_or_create(
@@ -154,4 +189,3 @@ class Command(BaseCommand):
                     "notes": "Documento demonstrativo criado pelo seed MVP para apresentações institucionais.",
                 },
             )
-        self.stdout.write(self.style.SUCCESS("Seed MVP concluido. Login demo@atestoaero.com.br / Atesto@2026"))

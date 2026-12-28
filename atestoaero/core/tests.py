@@ -1,8 +1,12 @@
 from datetime import timedelta
+import os
 import tempfile
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -135,10 +139,26 @@ class TenantIsolationTests(SaaSSecurityTestCase):
 
         self.assertQuerySetEqual(form.fields["drone"].queryset, [self.owner_drone])
 
-    def test_staff_flight_form_can_list_all_drones(self):
+    def test_staff_flight_form_lists_only_own_drones(self):
         form = FlightLogForm(owner=self.staff)
 
+        self.assertQuerySetEqual(form.fields["drone"].queryset, [])
+
+    def test_superuser_flight_form_can_list_all_drones(self):
+        admin = get_user_model().objects.create_superuser(username="platform-admin")
+        form = FlightLogForm(owner=admin)
+
         self.assertSetEqual(set(form.fields["drone"].queryset), {self.owner_drone, self.other_drone})
+
+    def test_staff_dashboard_hides_other_operator_flight(self):
+        other_flight = self.create_flight(owner=self.other, drone=self.other_drone, farm_name="Fazenda Restrita")
+        self.client.force_login(self.staff)
+
+        dashboard = self.client.get(reverse("dashboard"))
+        detail = self.client.get(reverse("flight_detail", args=[other_flight.verification_id]))
+
+        self.assertNotContains(dashboard, other_flight.farm_name)
+        self.assertEqual(detail.status_code, 404)
 
     def test_model_validation_rejects_cross_operator_drone(self):
         flight = self.create_flight(drone=self.other_drone)
@@ -327,3 +347,64 @@ class PublicVerificationTests(SaaSSecurityTestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Atestado nao encontrado")
+
+
+class P0SecurityTests(SaaSSecurityTestCase):
+    def test_login_page_does_not_expose_demo_credentials(self):
+        response = self.client.get(reverse("login"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Demo local")
+        self.assertNotContains(response, "demo@atestoaero.com.br")
+
+    def test_admin_link_hidden_for_regular_user_and_shown_for_staff(self):
+        self.client.force_login(self.owner)
+        regular = self.client.get(reverse("dashboard"))
+        self.assertNotContains(regular, 'href="/admin/"')
+
+        self.client.force_login(self.staff)
+        staff = self.client.get(reverse("dashboard"))
+        self.assertContains(staff, 'href="/admin/"')
+
+    def test_seed_without_demo_user_does_not_create_demo_account(self):
+        call_command("seed_mvp", verbosity=0)
+
+        self.assertFalse(get_user_model().objects.filter(username="demo@atestoaero.com.br").exists())
+
+    def test_seed_demo_user_requires_password_env(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(CommandError):
+                call_command("seed_mvp", demo_user=True, verbosity=0)
+
+    @override_settings(DEBUG=True)
+    def test_seed_demo_user_is_regular_user_without_admin_access(self):
+        with patch.dict(os.environ, {"ATESTOAERO_DEMO_PASSWORD": "senha-demo-local-forte"}, clear=False):
+            call_command("seed_mvp", demo_user=True, verbosity=0)
+
+        demo = get_user_model().objects.get(username="demo@atestoaero.com.br")
+        self.assertFalse(demo.is_staff)
+        self.assertFalse(demo.is_superuser)
+        self.client.force_login(demo)
+        self.assertEqual(self.client.get("/admin/").status_code, 302)
+
+    def test_document_without_file_shows_sem_anexo(self):
+        OperatorDocument.objects.create(owner=self.owner, document_type="insurance", title="Seguro sem anexo")
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("documents"))
+
+        self.assertContains(response, "sem anexo")
+
+    def test_stub_signature_is_labeled_as_demo_without_icp_validity(self):
+        flight = self.create_flight()
+        certificate = Certificate.objects.create(
+            flight_log=flight,
+            data_sha256="b" * 64,
+            pdf_sha256="c" * 64,
+            signature_provider="stub-icp-brasil",
+            signature_status="signed",
+        )
+
+        self.assertTrue(certificate.is_signature_demo)
+        self.assertIn("sem assinatura ICP-Brasil real", certificate.signature_evidence_label)
+        self.assertIn("sem validade ICP-Brasil", certificate.signature_status_label)

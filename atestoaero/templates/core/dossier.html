@@ -132,9 +132,11 @@
         <div><dt class="text-slate-500">Assinatura PAdES</dt><dd>{{ certificate.signature_evidence_label|default:"pendente" }}</dd></div>
         <div><dt class="text-slate-500">Ambiente</dt><dd>{{ certificate.signature_environment_label|default:"-" }}</dd></div>
         <div><dt class="text-slate-500">Protocolo Bry</dt><dd class="break-all font-mono text-xs">{{ certificate.signature_operation_id|default:"pendente" }}</dd></div>
-        <div><dt class="text-slate-500">Hash Bry do documento</dt><dd class="break-all font-mono text-xs">{{ certificate.signature_operation_document_hash|default:"-" }}</dd></div>
+        <div><dt class="text-slate-500">Hash Bry do documento</dt><dd class="break-all font-mono text-xs">{{ certificate.signature_operation_document_hash|default:"não registrado" }}</dd></div>
       </dl>
-      {% if certificate.is_signature_homologation %}
+      {% if certificate.is_signature_demo %}
+      <p class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Assinatura de demonstração local: o PDF não possui assinatura ICP-Brasil real nem validade jurídica de assinatura digital.</p>
+      {% elif certificate.is_signature_homologation %}
       <p class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Fluxo assinado em homologação Bry para prova técnica. A emissão produtiva deverá usar certificado ICP-Brasil definitivo e endpoint de produção.</p>
       {% endif %}
     </div>
@@ -276,7 +278,7 @@
             <td class="px-4 py-3">{{ item.get_status_display }}</td>
             <td class="px-4 py-3">{{ item.identifier|default:"-" }}</td>
             <td class="px-4 py-3">{{ item.expires_at|date:"d/m/Y"|default:"-" }}</td>
-            <td class="px-4 py-3 break-all font-mono text-xs text-slate-500">{{ item.file_sha256|default:"-" }}</td>
+            <td class="px-4 py-3 break-all font-mono text-xs text-slate-500">{{ item.file_sha256|default:"sem anexo" }}</td>
           </tr>
           {% empty %}
           <tr><td class="px-4 py-8 text-center text-slate-500" colspan="5">Evidencia documental ainda nao capturada.</td></tr>

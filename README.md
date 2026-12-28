@@ -49,6 +49,7 @@ Copy-Item .env.example .env
 ```bash
 docker compose up --build -d
 docker compose exec app python manage.py seed_mvp
+# Opcional, apenas local/demo: seed_mvp --demo-user com ATESTOAERO_DEMO_PASSWORD definido no ambiente.
 ```
 
 Se o Docker no Windows falhar no `docker compose build` por causa do caminho da pasta com acento, use:
@@ -64,20 +65,15 @@ Abra:
 http://localhost:8000
 ```
 
-Login operacional demo:
+Login demo (somente ambiente local/demonstração, criado explicitamente):
 
-```text
-usuario: demo@atestoaero.com.br
-senha: Atesto@2026
+```bash
+docker compose exec -e ATESTOAERO_DEMO_PASSWORD="<senha-forte-local>" app python manage.py seed_mvp --demo-user
 ```
 
-Console MinIO:
+O usuário demo é comum, sem acesso ao Admin. Não use senha conhecida nem reutilize credencial de produção.
 
-```text
-http://localhost:9001
-usuario: minioadmin
-senha: minioadmin
-```
+Console MinIO local: `http://localhost:9001` (use as credenciais definidas no seu `.env` local; não versione senhas).
 
 CSV de teste:
 

@@ -123,7 +123,8 @@ class Command(BaseCommand):
         verification_id = str(flight.verification_id)
         public_client = Client(HTTP_HOST="localhost")
         private_client = Client(HTTP_HOST="localhost")
-        private_client.login(username="demo@atestoaero.com.br", password="Atesto@2026")
+        if flight.created_by_id:
+            private_client.force_login(flight.created_by)
 
         private_pages = [
             ("Dashboard", reverse("dashboard"), "AtestoAero"),

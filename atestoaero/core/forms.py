@@ -40,7 +40,7 @@ class FlightLogForm(forms.ModelForm):
     def __init__(self, *args, owner=None, **kwargs):
         super().__init__(*args, **kwargs)
         drones = Drone.objects.filter(active=True).select_related("owner")
-        if owner and not owner.is_staff:
+        if owner and not owner.is_superuser:
             drones = drones.filter(owner=owner)
         self.fields["drone"].queryset = drones
         required_fields = [

@@ -80,7 +80,7 @@
               {% endif %}
             </td>
             <td class="px-5 py-4">
-              <p class="break-all font-mono text-xs text-slate-500">{{ document.file_sha256|slice:":24"|default:"-" }}</p>
+              <p class="break-all font-mono text-xs text-slate-500">{% if document.file_sha256 %}{{ document.file_sha256|slice:":24" }}{% else %}sem anexo{% endif %}</p>
             </td>
             <td class="px-5 py-4">
               <div class="flex flex-wrap gap-3">

@@ -34,6 +34,7 @@
       <p class="text-xs font-semibold uppercase text-slate-500">Atestado digital</p>
       {% if record.certificate %}
       <h2 class="mt-2 font-semibold">{{ record.certificate.provider }} · {{ record.certificate.status }}</h2>
+      {% if record.certificate.is_demo %}<p class="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Demonstração local: este PDF não possui assinatura ICP-Brasil real.</p>{% endif %}
       <dl class="mt-4 space-y-3 text-sm">
         <div><dt class="text-slate-500">Assinado em</dt><dd>{{ record.certificate.signed_at|date:"d/m/Y H:i:s" }}</dd></div>
         <div><dt class="text-slate-500">Protocolo</dt><dd class="break-all font-mono text-xs">{{ record.certificate.protocol|default:"-" }}</dd></div>

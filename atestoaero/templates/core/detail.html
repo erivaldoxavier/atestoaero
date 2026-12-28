@@ -163,7 +163,7 @@
           </div>
           <p class="mt-2 text-slate-600">{{ item.title }}</p>
           <p class="mt-2 text-xs text-slate-500">Vencimento: {{ item.expires_at|date:"d/m/Y"|default:"-" }}</p>
-          {% if item.file_sha256 %}<p class="mt-2 break-all font-mono text-xs text-slate-500">{{ item.file_sha256|slice:":24" }}</p>{% endif %}
+          {% if item.file_sha256 %}<p class="mt-2 break-all font-mono text-xs text-slate-500">{{ item.file_sha256|slice:":24" }}</p>{% else %}<p class="mt-2 text-xs text-slate-500">sem anexo</p>{% endif %}
         </div>
         {% empty %}
         <p class="text-sm text-slate-500">Evidência documental ainda não capturada para este voo.</p>
@@ -179,12 +179,14 @@
         <dl class="mt-4 space-y-3 text-sm">
           <div><dt class="text-slate-500">Provedor</dt><dd>{{ flight.certificate.signature_provider_label }}</dd></div>
           <div><dt class="text-slate-500">Ambiente</dt><dd>{{ flight.certificate.signature_environment_label }}</dd></div>
-          <div><dt class="text-slate-500">Status</dt><dd>{{ flight.certificate.get_signature_status_display }}</dd></div>
+          <div><dt class="text-slate-500">Status</dt><dd>{{ flight.certificate.signature_status_label }}</dd></div>
           <div><dt class="text-slate-500">Protocolo Bry</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_id|default:"pendente" }}</dd></div>
-          <div><dt class="text-slate-500">Hash Bry do documento</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_document_hash|default:"-" }}</dd></div>
+          <div><dt class="text-slate-500">Hash Bry do documento</dt><dd class="break-all font-mono text-xs">{{ flight.certificate.signature_operation_document_hash|default:"não registrado" }}</dd></div>
           <div><dt class="text-slate-500">Resposta</dt><dd>{{ flight.certificate.signature_response_mode|default:"-" }}</dd></div>
         </dl>
-        {% if flight.certificate.is_signature_homologation %}
+        {% if flight.certificate.is_signature_demo %}
+        <p class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Assinatura de demonstração local: o PDF não possui assinatura ICP-Brasil real nem validade jurídica de assinatura digital.</p>
+        {% elif flight.certificate.is_signature_homologation %}
         <p class="mt-4 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Homologação Bry ativa para validação técnica. Em produção, usar certificado ICP-Brasil definitivo e endpoint produtivo.</p>
         {% endif %}
       </div>

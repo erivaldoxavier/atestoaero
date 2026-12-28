@@ -209,7 +209,7 @@ class FlightLog(models.Model):
         super().clean()
         if self.public_status == "published" and (not self.published_at or not self.public_expires_at):
             raise ValidationError({"public_status": "Uma consulta publicada precisa de início e expiração."})
-        if not self.created_by_id or not self.drone_id or self.created_by.is_staff:
+        if not self.created_by_id or not self.drone_id or self.created_by.is_superuser:
             return
         if self.drone.owner_id != self.created_by_id:
             raise ValidationError({"drone": "Selecione um drone vinculado ao operador autenticado."})
@@ -326,7 +326,7 @@ class Certificate(models.Model):
         if provider == "bry":
             return "Bry/PAdES"
         if provider == "stub-icp-brasil":
-            return "Stub ICP-Brasil local"
+            return "Demonstração local (sem assinatura ICP-Brasil)"
         return self.signature_provider or "Pendente"
 
     @property
@@ -356,6 +356,16 @@ class Certificate(models.Model):
         return self.signature_environment == "homologation"
 
     @property
+    def is_signature_demo(self):
+        return self.signature_environment == "demo"
+
+    @property
+    def signature_status_label(self):
+        if self.is_signature_demo:
+            return "Demonstração — sem validade ICP-Brasil"
+        return self.get_signature_status_display()
+
+    @property
     def signature_operation_id(self):
         metadata = self.signature_metadata or {}
         return metadata.get("operation_id") or self.signature_protocol
@@ -377,6 +387,8 @@ class Certificate(models.Model):
 
     @property
     def signature_evidence_label(self):
+        if self.is_signature_demo:
+            return "Demonstração local — PDF sem assinatura ICP-Brasil real"
         status = self.get_signature_status_display()
         return f"{self.signature_provider_label} - {status} ({self.signature_environment_label})"
 
